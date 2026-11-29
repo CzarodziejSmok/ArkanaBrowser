@@ -1,4 +1,4 @@
-# Arkana Browser v49.9
+# Arkana Browser v50
 1. Zainstaluj Node.js (LTS). 2. `npm install`, potem `npm start` (lub plik .bat).
 Ustawienia (⚙ na dole paska folderów, Ctrl+,): zakładki Motyw / Interfejs / Aplikacje / Historia / Skróty / System (opcje jednej funkcji zebrane pod nagłówkami). Import z innych przeglądarek (Ustawienia → System): zakładki, historia, wyszukiwarka domyślna i ciasteczka z Chrome, Edge, Opery, Brave, Vivaldi i Firefoksa (Windows; przeglądarka musi być zamknięta) lub z pliku zakładek HTML. Przycisk ChangeLog (ikona notatki) pokazuje historię wersji z pliku CHANGELOG.txt: nagłówek z liniami = to wersja niewydana, z liniami * wydana.
 Interfejs: styl przycisków okna i nawigacji, wyłączanie animacji, język (PL/EN/DE/ES/FR/HE/ZH-TW/ŚL).
@@ -34,7 +34,12 @@ Karty i foldery: przeciągnij, by zmienić kolejność; wyciągnij poza pasek i 
 - Proces główny: `main.js`, `permissions.js` (zgody stron), `vault.js` (sejf haseł), `adblock.js` (blokowanie reklam), `weblogin.js` (logowanie Google i klucze dostępu), `importer.js` (import z innych przeglądarek), `updater.js`.
 - `npm test` uruchamia testy jednostkowe z katalogu `tests/` (bez dodatkowych pakietów). `index.html` ma politykę CSP: bez skryptów wbudowanych i bez `onclick=` w kodzie HTML.
 
-## v49.9
+## v50.0.1
+- Menu kontekstowe otwiera się lewym górnym rogiem tuż na prawo od kursora (gdy się nie mieści, przesuwa się w górę o tyle, ile trzeba, lub otwiera na lewo od kursora). Naprawione przesunięcie menu na stronach.
+
+## v50.0
 - Panel aplikacji i gry jest modułem opcjonalnym (`js/apps.js`): wyłączony w Ustawienia → System → Moduły (lub Ustawienia → Aplikacje) nie jest wczytywany przy starcie. Włączenie działa od razu.
 - Czcionki: lista czcionek systemu Windows jest czytana z plików czcionek (także tych zainstalowanych tylko dla użytkownika), a własne czcionki (TTF, OTF, TTC, WOFF, WOFF2) można dodać do samej Arkany; „Odśwież listę” wykrywa nowo zainstalowane.
-- Kolory stron: „Wyłączone” faktycznie usuwa kolorowanie (naprawiony wyciek stylu), a gradient nie zawiesza się po nieudanym zrzucie strony i działa, gdy fokus jest w stronie.
+- Pasek okna: przy zwężaniu okna elementy znikają od najmniej ważnego (napis, powiększenie, logo, pobrane, minimalizuj, dalej, maksymalizuj, odśwież, wstecz, adres, menu, zamknij), a ukryte są dostępne w menu ⋮. Pasek kart przewija się poziomo i zawsze pokazuje aktywną kartę.
+- Menu kontekstowe (prawy przycisk) na stronach i w polach tekstowych: linki, obrazy, wideo i dźwięk, zaznaczony tekst, pola edycji z podpowiedziami pisowni, ramki, „Zbadaj element”.
+- Kolory stron: „Wyłączone” faktycznie usuwa kolorowanie (naprawiony wyciek stylu). Gradient czyta kolor krawędzi strony w samej stronie (bez zrzutów ekranu), reaguje od razu na zmiany jej wyglądu, a strona zachowuje oryginalne tło; zrzut krawędzi zostaje tylko dla tła będącego obrazem lub wideo.

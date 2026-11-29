@@ -979,3 +979,23 @@ v49.9 - moduły, czcionki, kolory stron
 - Czcionki: lista czcionek zainstalowanych w systemie Windows i możliwość dodania własnych czcionek do przeglądarki
 - Naprawa: „Wyłączone” w kolorach stron faktycznie usuwa kolorowanie stron Google
 - Naprawa: tryb gradientu odświeża się także podczas pracy na stronie i nie zawiesza się po nieudanym zrzucie
+
+
+==========================================================================
+v50.0 - moduły, czcionki, kolory stron, pasek okna, menu kontekstowe
+==========================================================================
+- Panel aplikacji i gry to moduł opcjonalny: wyłączony nie jest wczytywany przy starcie (Ustawienia → System → Moduły)
+- Czcionki: lista czcionek zainstalowanych w systemie Windows i możliwość dodania własnych czcionek do przeglądarki
+- Naprawa: „Wyłączone” w kolorach stron faktycznie usuwa kolorowanie stron Google
+- Gradient kolorów: kolor krawędzi strony czytany w samej stronie, reaguje od razu na zmiany jej wyglądu (bez zrzutów ekranu); strona zachowuje oryginalne tło
+- Naprawa: gradient na górnym pasku nie znikał pod wielokolorowym motywem po włączeniu w trakcie pracy
+- Pasek okna: przy zwężaniu elementy znikają od najmniej ważnego, a ukryte są w menu ⋮
+- Naprawa: pasek kart po zmianie rozmiaru okna (przewijanie poziome, widoczna aktywna karta, brak niewidocznych kart)
+- Menu kontekstowe (prawy przycisk): linki, obrazy, wideo, zaznaczony tekst, pola edycji, strona, ramki, zbadaj element; menu w polach tekstowych interfejsu
+
+
+**************************************************************************
+v50.0.1 - poprawka menu kontekstowego
+**************************************************************************
+- Menu kontekstowe na stronach otwiera się lewym górnym rogiem tuż na prawo od kursora (gdy się nie mieści, przesuwa się w górę o tyle, ile trzeba)
+- Naprawa: menu pojawiało się przesunięte o położenie karty w oknie; „Zbadaj element” i „Kopiuj obraz” dostają teraz poprawne współrzędne

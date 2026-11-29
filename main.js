@@ -1,9 +1,9 @@
-const { app, BrowserWindow, nativeTheme, nativeImage, ipcMain, dialog, screen, net, shell, webContents } = require('electron');
+const { app, BrowserWindow, nativeTheme, nativeImage, ipcMain, dialog, screen, net, shell, webContents, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const ffm = require('./ffmpeg');
 const imp = require('./importer');
-const perms = require('./permissions'), adblock = require('./adblock'), vaultMod = require('./vault'), wl = require('./weblogin'), tbar = require('./taskbar'), adpage = require('./adblock-page'), db = require('./defaultbrowser'), pagecolor = require('./pagecolor'), fontsMod = require('./fonts');
+const perms = require('./permissions'), adblock = require('./adblock'), vaultMod = require('./vault'), wl = require('./weblogin'), tbar = require('./taskbar'), adpage = require('./adblock-page'), db = require('./defaultbrowser'), pagecolor = require('./pagecolor'), fontsMod = require('./fonts'), pagectx = require('./pagectx');
 const { execFile } = require('child_process');
 const dls = require('./downloads');   // pobrane pliki, kolejka i postęp (ikona w pasku adresu)
 // Uruchomienie z kodu zrodlowego (npm start, plik .bat, electron .): js/bundle.js jest plikiem GENEROWANYM (lezy w .gitignore, nie ma go w repozytorium),
@@ -358,6 +358,8 @@ function createWindow(o = {}) {
     if (incWins.has(win) && params.partition !== 'persist:claude') { const p = incPartition(); wp.partition = p; params.partition = p; const ises = require('electron').session.fromPartition(p); prepSession(ises, { adblock: true }); dls.install(ises, true); }
   });
   win.webContents.on('did-attach-webview', (_e, wc) => {
+    // prawy przycisk na stronie: opis miejsca kliknięcia trafia do okna, które rysuje menu kontekstowe (src/js/39-pagemenu.js)
+    wc.on('context-menu', (_ev, p) => { try { if (!win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send('page-ctx', { id: wc.id, p: pagectx.info(p) }); } catch {} });
     wc.on('before-input-event', handle); // skróty działają też, gdy fokus jest na stronie
     // okienka logowania („Zaloguj przez Google/Facebook…”) muszą zostać okienkami, bo wynik wracają do strony, która je otworzyła;
     // pozostałe linki otwierające nowe okno trafiają do nowej karty
@@ -430,6 +432,27 @@ ipcMain.handle('page-colors', async (e, id, sz) => {
     return pagecolor.edgeColors(small.toBitmap(), z.width, z.height);
   } catch { return null; }
 });
+
+// ---- menu kontekstowe strony (pagectx.js): akcje, których <webview> nie ma, i schowek ----
+ipcMain.handle('ctx-act', async (e, id, act, arg) => {
+  const wc = pagectx.guest(webContents, e.sender, id); if (!wc) return false; arg = arg && typeof arg === 'object' ? arg : {};
+  try {
+    switch (act) {
+      case 'copy-image': wc.copyImageAt(arg.x | 0, arg.y | 0); return true;
+      case 'download': if (!pagectx.okUrl(arg.url)) return false; wc.downloadURL(arg.url); return true;   // dalej obsługuje to downloads.js (will-download)
+      case 'inspect': wc.inspectElement(arg.x | 0, arg.y | 0); try { if (wc.isDevToolsOpened() && wc.devToolsWebContents) wc.devToolsWebContents.focus(); } catch {} return true;
+      case 'spell-add': { const w = pagectx.str(arg.word, 100); if (!w) return false; wc.session.addWordToSpellCheckerDictionary(w); return true; }
+      case 'media': { const js = pagectx.mediaJs(arg.op, arg.x, arg.y, wc.getZoomFactor()); if (!js) return false; return !!(await wc.executeJavaScript(js)); }
+      case 'save-page': {
+        const r = await dialog.showSaveDialog(winOf(e), { title: 'Zapisz stronę', defaultPath: pagectx.pageFileName(wc.getTitle()), filters: [{ name: 'Strona internetowa (HTML)', extensions: ['html'] }] });
+        if (r.canceled || !r.filePath) return false; await wc.savePage(r.filePath, 'HTMLComplete'); return true;
+      }
+    }
+  } catch { return false; }
+  return false;
+});
+ipcMain.handle('clip-write', (_e, s) => { if (typeof s !== 'string' || s.length > 1e6) return false; clipboard.writeText(s); return true; });
+ipcMain.handle('clip-read', () => { try { return clipboard.readText().slice(0, 1e6); } catch { return ''; } });
 
 // ---- czcionki interfejsu (fonts.js): czcionki systemu (odczyt z plików) i czcionki dodane do przeglądarki ----
 // Okno nie podaje ścieżek: wybiera je użytkownik w oknie dialogowym, a dodane czcionki są identyfikowane własnym id (zob. fonts.js).

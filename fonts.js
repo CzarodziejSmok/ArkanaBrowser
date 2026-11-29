@@ -1,5 +1,5 @@
 'use strict';
-// Czcionki interfejsu (v49.9): (1) lista czcionek zainstalowanych w systemie, odczytana z plików czcionek (Windows: C:\Windows\Fonts i czcionki zainstalowane
+// Czcionki interfejsu (v50.0): (1) lista czcionek zainstalowanych w systemie, odczytana z plików czcionek (Windows: C:\Windows\Fonts i czcionki zainstalowane
 // tylko dla użytkownika; macOS i Linux: ich standardowe foldery), (2) czcionki dodane do samej przeglądarki (kopiowane do folderu danych Arkany, system
 // Windows pozostaje nietknięty). Nazwy rodzin czytamy z tabeli „name” plików TTF/OTF/TTC, więc lista nie zależy od wbudowanej listy znanych nazw.
 // Proces główny nie przyjmuje od okna żadnych ścieżek: pliki dodanych czcionek są identyfikowane własnym identyfikatorem (hex + rozszerzenie).
