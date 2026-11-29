@@ -39,7 +39,7 @@ module.exports = async () => {
       window: { api: { pageColors: async id => { calls.push(id); return ctx.__ret; } } }, __ret: { c: [250, 250, 250], t: [250, 250, 250], l: [30, 30, 200], r: [10, 10, 10] }, __js: [12, 34, 56], setTimeout: (f, ms) => { timers.push(f); return timers.length; }, clearTimeout() {},
       setInterval: (f, ms) => { intervals.push({ f, ms, off: false }); return intervals.length; }, clearInterval: id => { if (id && intervals[id - 1]) intervals[id - 1].off = true; }, addEventListener() {}, ResizeObserver: class { constructor(f) { this.f = f; } observe(e) { observed.push(e); } }, Math, Array, Number, console };
     if (init) init(ctx);
-    vm.createContext(ctx); vm.runInContext(helpers + '\n' + rd('src/js/33-pagefx.js') + '\n;globalThis.__p={pgMix,pgSet,pgSample,applyPgfx,pgRefresh,pgSoon,pgHook,pgCon,pgLayout,PG_DOM};', ctx);
+    vm.createContext(ctx); vm.runInContext(helpers + '\n' + rd('src/js/33-pagefx.js') + '\n;globalThis.__p={pgMix,pgSet,pgSample,applyPgfx,pgRefresh,pgSoon,pgHook,pgCon,pgLayout,PG_DOM,pgMsg,pgGuest};', ctx);
     return { ctx, p: ctx.__p, props, cls, els, timers, E, injected, observed, get intervals() { return intervals.filter(i => !i.off); }, calls };
   };
   { const { p } = mkEnv(); const fg = [245, 237, 227], panel = [32, 28, 25];
@@ -57,7 +57,7 @@ module.exports = async () => {
   { const e = mkEnv({ pgmode: 'gradient' }, undefined, c => { c.home.style.display = 'flex'; }); await tick(); eq(e.calls.length, 0, 'strona startowa: bez zrzutu'); eq(e.props['--pgC'], '#1b1816', 'strona startowa: kolor tła motywu'); }
   { let release; const e = mkEnv({ pgmode: 'gradient' }, undefined, c => { c.window.api.pageColors = () => new Promise(r => { release = r; c.__n = (c.__n || 0) + 1; }); }); e.p.pgSample(); e.p.pgSample(); e.p.pgSample(); eq(e.ctx.__n, 1, 'jeden zrzut naraz (bez kolejki wywołań)'); release({ c: [1, 2, 3] }); await tick(); e.p.pgSample(); eq(e.ctx.__n, 2, 'po zakończeniu można pobrać kolejny'); }
   { const e = mkEnv({ pgmode: 'gradient' }); await tick(); const before = e.props['--pgC']; e.ctx.P = { bg: '#e8e0d8', panel: '#eee6de', fg: '#1b1612' }; e.p.pgRefresh(); ok(e.props['--pgC'] !== before, 'zmiana motywu przelicza kolor pasków dla tej samej strony'); }
-  { const e = mkEnv({ pgmode: 'gradient' }); const w = { listeners: {}, addEventListener(ev, f) { this.listeners[ev] = f; } }; e.p.pgHook(w); eq(Object.keys(w.listeners).sort(), ['did-navigate', 'did-navigate-in-page', 'dom-ready', 'did-stop-loading'].sort(), 'karta odświeża kolor po załadowaniu i nawigacji'); e.p.pgSoon(); eq(e.timers.length >= 1, true, 'odświeżenie jest opóźnione (łączone w jedno)'); }
+  { const e = mkEnv({ pgmode: 'gradient' }); const w = { listeners: {}, addEventListener(ev, f) { this.listeners[ev] = f; } }; e.p.pgHook(w); eq(Object.keys(w.listeners).sort(), ['did-navigate', 'did-navigate-in-page', 'dom-ready', 'did-stop-loading', 'did-start-navigation', 'ipc-message'].sort(), 'karta odświeża kolor po załadowaniu i nawigacji, a kolor krawędzi dostaje od strony (ipc-message)'); e.p.pgSoon(); eq(e.timers.length >= 1, true, 'odświeżenie jest opóźnione (łączone w jedno)'); }
   // zmiana trybu odświeża kolorowanie Google na otwartych kartach (ale nie przy starcie)
   { const e = mkEnv({ pgmode: 'theme' }); eq(e.injected.length, 0, 'start: nic nie jest wstrzykiwane ponownie'); e.ctx.S.settings.ui.pgmode = 'gradient'; e.p.applyPgfx(); eq(e.injected.length, 1, 'zmiana trybu: otwarte karty dostają zaktualizowane kolory Google'); e.p.applyPgfx(); eq(e.injected.length, 1, 'bez zmiany trybu: bez ponownego wstrzykiwania'); e.ctx.S.settings.ui.pgmode = 'off'; e.p.applyPgfx(); eq(e.injected.length, 2, 'kolejna zmiana trybu: znowu'); }
   // zapasowy odczyt z DOM strony
@@ -65,7 +65,7 @@ module.exports = async () => {
       const c = { innerWidth: 1000, innerHeight: 800, document: { elementFromPoint: () => (bgs.dark ? dk : body) }, getComputedStyle: e => ({ backgroundColor: e.bg }), RegExp, Number, Math, Map }; vm.createContext(c); return c; };
     eq(vm.runInContext(mkEnv().p.PG_DOM, mkDom({ dark: true })), [32, 33, 36], 'DOM: tło elementu przy krawędzi'); eq(vm.runInContext(mkEnv().p.PG_DOM, mkDom({ dark: false })), [255, 255, 255], 'DOM: przezroczyste tło = biała domyślna karta'); }
   // ---- style ----
-  const css = rd('css/app.css'); ok(/@property --pgC\{syntax:'<color>';inherits:true/.test(css) && /:root\{transition:--pgC \.7s ease\}/.test(css), 'kolor strony: zarejestrowana zmienna z płynnym przejściem');
+  const css = rd('css/app.css'); ok(/@property --pgC\{syntax:'<color>';inherits:true/.test(css) && /:root\{transition:--pgC \.45s ease\}/.test(css), 'kolor strony: zarejestrowana zmienna z płynnym przejściem');
   ok(/#pgframe\{position:fixed;inset:0;z-index:-1;pointer-events:none;display:none;background:var\(--panel\);/.test(css), 'pole kolorów leży pod interfejsem i nie przechwytuje myszy'); ok(/#pgframe::before\{[^}]*background:var\(--pgC\)/.test(css) && /mask-composite:intersect/.test(css), 'kolor strony nakładany maską (góra × boki)');
   ok(/linear-gradient\(180deg,transparent 0,#000 var\(--pgTH,84px\)\)/.test(css) && /#000 var\(--pgLW,52px\),#000 calc\(100% - var\(--pgRW,52px\)\),transparent 100%/.test(css), 'maska: 0 przy krawędzi okna, 1 przy zawartości – góra i oba boki w jednym polu');
   ok(/body\.pgb\{background:transparent\}/.test(css) && /body\.pgb #bar,body\.pgb #tabrow,body\.pgb #pins\{background:transparent\}/.test(css), 'pasek górny jest przezroczysty i pokazuje wspólne pole'); ok(/body\.pgb #side\{background:linear-gradient\(90deg,var\(--panel\) 0%,var\(--pgC\) 100%\) 0 0\/100% 100% no-repeat border-box/.test(css) && /body\.pgb #rside\{background:linear-gradient\(270deg,var\(--panel\) 0%,var\(--pgC\) 100%\) 0 0\/100% 100% no-repeat border-box/.test(css), 'paski boczne: od koloru motywu do dokładnie koloru strony przy zawartości');
@@ -104,7 +104,7 @@ module.exports = async () => {
   gctx.gp({ ...col, on: false }); eq([a.props['background-color'], a.props['border-radius'], 'data-cbr' in a.attrs, 'data-cbrr' in a.attrs], [undefined, undefined, false, false], 'wyłączone: zmiany cofnięte (kolor, zaokrąglenie i znaczniki)');
   gctx.gp({ ...col, on: true }); eq(a.props['background-color'], '#101010', 'ponowne włączenie koloruje ponownie');
 
-  // ---- v49.9: poprawki „Wyłączone” i gradientu ----
+  // ---- v50.0: poprawki „Wyłączone” i gradientu ----
   // (a) wyścig insertCSS: kilka wywołań injG pod rząd nie może zostawić stylu, którego nie da się usunąć
   { const w = { live: new Set(), n: 0, getURL: () => 'https://www.google.com/search?q=x', insertCSS: async () => { await tick(8); const k = 'k' + (++w.n); w.live.add(k); return k; }, removeInsertedCSS: async k => { await tick(3); if (!w.live.delete(k)) throw new Error('brak klucza'); }, executeJavaScript: async () => { await tick(2); } };
     const g = mkG(true); g.inj(w); g.inj(w); g.inj(w); await tick(120); eq(w.live.size, 1, 'trzy szybkie wywołania: dokładnie jeden aktywny styl (bez wycieku kluczy)');
@@ -118,5 +118,54 @@ module.exports = async () => {
     e.p.pgSample(); await tick(); eq(n, 2, 'kolejna próbka rusza (znacznik zajętości zwolniony)'); }
   // (d) „Wyłączone” zdejmuje też kolor motywu spod strony (klasa pgoff), pozostałe tryby nie
   for (const [mode, want] of [['off', true], ['theme', false], ['gradient', false]]) { const e = mkEnv({ pgmode: mode }); e.p.applyPgfx(); eq(e.cls.has('pgoff'), want, 'klasa pgoff w trybie „' + mode + '”'); }
-  ok(/body\.pgoff #left webview\{background:#fff\}/.test(rd('css/app.css')), 'CSS: w trybie „Wyłączone” puste tło pod stroną jest natywne');
+  ok(/body\.pgoff #left webview,body\.pgb #left webview\{background:#fff\}/.test(rd('css/app.css')), 'CSS: w trybie „Wyłączone” i w gradiencie puste tło pod stroną jest natywne (oryginalne tło strony)');
+
+  // ---- v50.0: kolor krawędzi czytany przez stronę (wv-preload.js) – natychmiast i bez zrzutów ----
+  // (a) warstwy: pole gradientu zawsze nad warstwą wielokolorowego motywu (wcześniej zależało to od kolejności wstawienia do body)
+  { const css = rd('css/app.css'), z = id => { const m = new RegExp('#' + id + '\\{[^}]*z-index:(-?\\d+)').exec(css); return m ? +m[1] : null; };
+    ok(z('pgframe') > z('tgl'), 'z-index: #pgframe (' + z('pgframe') + ') leży nad #tgl (' + z('tgl') + ') niezależnie od kolejności w DOM'); }
+  // (b) strona: wycinek wv-preload.js uruchomiony na atrapie dokumentu
+  { const src = rd('wv-preload.js'), code = src.slice(src.indexOf('// pg:begin'), src.indexOf('// pg:end'));
+    const mkG = () => { const sent = [], on = {}, timers = [], handlers = {}; let id = 0;
+      const doc = { readyState: 'complete', visibilityState: 'visible', documentElement: {}, scene: [], elementsFromPoint: () => doc.scene, addEventListener: (ev, f) => { handlers['d:' + ev] = f; } };
+      const ctx = { top: true, ipcRenderer: { on: (ch, f) => { on[ch] = f; }, sendToHost: (ch, m) => sent.push([ch, m]) }, document: doc, innerWidth: 1000, innerHeight: 700, parseFloat, isNaN, Math, Map,
+        getComputedStyle: el => el.cs, MutationObserver: class { constructor(f) { handlers.mo = f; } observe(n, o) { handlers.moOpts = o; } }, matchMedia: () => ({ addEventListener: (ev, f) => { handlers.mq = f; } }), addEventListener: (ev, f) => { handlers['w:' + ev] = f; },
+        setTimeout: f => { timers.push(f); return ++id; }, setInterval: (f, ms) => { handlers.tick = { f, ms }; return ++id; }, clearInterval() {} };
+      vm.createContext(ctx); vm.runInContext(code, ctx);
+      const flush = () => { const t = timers.splice(0); t.forEach(f => f()); };
+      const el = (tag, bg, o = {}) => ({ tagName: tag, cs: { backgroundColor: bg, backgroundImage: o.img || 'none', opacity: o.op === undefined ? '1' : String(o.op), colorScheme: o.scheme || '' } });
+      return { sent, on, timers, handlers, doc, ctx, flush, el, enable: v => on['pg-on'](null, v) }; };
+    const col = (g, scene) => { g.doc.scene = scene; g.sent.length = 0; g.enable(false); g.enable(true); g.flush(); return g.sent.length ? g.sent[g.sent.length - 1][1] : null; };
+    { const g = mkG(); eq(g.sent.length, 0, 'strona: bez włączenia z hosta nic nie próbkuje'); g.flush(); eq(g.sent.length, 0, 'strona: zegary bez włączenia nic nie wysyłają');
+      eq(col(g, [g.el('DIV', 'rgba(0, 0, 0, 0)'), g.el('BODY', 'rgb(20, 30, 40)'), g.el('HTML', 'rgba(0, 0, 0, 0)')]), { c: [20, 30, 40], u: false }, 'strona: pełne tło body → jego kolor, pewny');
+      eq(col(g, [g.el('DIV', 'rgba(255, 0, 0, 0.5)'), g.el('BODY', 'rgb(0, 0, 255)')]).c, [128, 0, 128], 'strona: półprzezroczysta warstwa jest nakładana na tło pod spodem');
+      eq(col(g, [g.el('HTML', 'rgba(0, 0, 0, 0)')]).c, [255, 255, 255], 'strona: brak tła → biała karta (oryginalne tło strony)');
+      g.doc.documentElement.cs = { colorScheme: 'dark' }; eq(col(g, [g.el('HTML', 'rgba(0, 0, 0, 0)')]).c, [18, 18, 18], 'strona: color-scheme dark bez tła → ciemna karta'); g.doc.documentElement.cs = { colorScheme: 'light dark' }; eq(col(g, [g.el('HTML', 'rgba(0, 0, 0, 0)')]).c, [255, 255, 255], 'strona: „light dark” → jasna karta (domyślna)'); g.doc.documentElement.cs = {};
+      eq(col(g, [g.el('DIV', 'rgb(1, 2, 3)', { img: 'url(a.png)' })]), { c: null, u: true }, 'strona: tło-obraz/gradient → „niepewne” (host dorzuci zrzut)');
+      eq(col(g, [g.el('VIDEO', 'rgba(0, 0, 0, 0)')]).u, true, 'strona: wideo przy krawędzi → niepewne'); eq(col(g, [g.el('DIV', 'oklch(0.5 0.1 200)')]).u, true, 'strona: nieznana przestrzeń barw → niepewne');
+      eq(col(g, [g.el('DIV', 'color(srgb 0.2 0.4 0.6)')]).c, [51, 102, 153], 'strona: color(srgb …) jest rozumiany');
+      eq(col(g, [g.el('DIV', 'rgb(10, 10, 10)', { op: 0.5 }), g.el('BODY', 'rgb(210, 210, 210)')]).c, [110, 110, 110], 'strona: przezroczystość elementu (opacity) jest uwzględniona'); }
+    { const g = mkG(); let n = 0; g.doc.elementsFromPoint = () => (n++ % 3 === 0) ? [g.el('BODY', 'rgb(200, 0, 0)')] : [g.el('BODY', 'rgb(240, 240, 240)')];
+      g.enable(true); g.flush(); eq(g.sent[0][1].c, [240, 240, 240], 'strona: kolor to najczęstszy z 15 punktów przy krawędziach (nagłówek nie zmienia tła)'); }
+    { const g = mkG(); g.doc.scene = [g.el('BODY', 'rgb(10, 10, 10)')]; g.enable(true); g.flush(); g.flush(); eq(g.sent.length, 1, 'strona: ten sam kolor nie jest wysyłany drugi raz');
+      g.doc.scene = [g.el('BODY', 'rgb(90, 10, 10)')]; g.handlers.mo(); g.flush(); eq([g.sent.length, g.sent[1][1].c], [2, [90, 10, 10]], 'strona: zmiana DOM/stylu → nowy kolor po jednym krótkim opóźnieniu');
+      g.doc.scene = [g.el('BODY', 'rgb(91, 10, 10)')]; g.handlers.mo(); g.flush(); eq(g.sent.length, 2, 'strona: zmiana o 1 poziom jest pomijana (bez szumu)');
+      g.handlers.mo(); g.handlers.mo(); g.handlers.mo(); eq(g.timers.length, 1, 'strona: wiele zmian pod rząd → jedno próbkowanie (zdarzenia scalane)'); g.flush();
+      g.doc.scene = [g.el('BODY', 'rgb(200, 10, 10)')]; g.handlers['d:scroll'](); g.flush(); eq(g.sent.length, 3, 'strona: przewijanie też odświeża kolor');
+      for (const ev of ['d:transitionend', 'd:animationend', 'w:resize', 'w:load', 'd:visibilitychange']) ok(typeof g.handlers[ev] === 'function', 'strona nasłuchuje: ' + ev); ok(typeof g.handlers.mq === 'function', 'strona nasłuchuje zmiany trybu jasny/ciemny'); ok(g.handlers.moOpts.subtree && g.handlers.moOpts.attributes && g.handlers.moOpts.childList, 'obserwator DOM: atrybuty klas i stylów oraz zmiany struktury');
+      eq(g.handlers.tick.ms, 1200, 'lekki zegar zapasowy 1,2 s'); g.doc.visibilityState = 'hidden'; g.doc.scene = [g.el('BODY', 'rgb(0, 200, 0)')]; g.handlers.tick.f(); g.flush(); eq(g.sent.length, 3, 'strona: ukryta karta nie próbkuje'); g.doc.visibilityState = 'visible';
+      g.enable(false); g.doc.scene = [g.el('BODY', 'rgb(0, 0, 200)')]; g.handlers.mo(); g.flush(); eq(g.sent.length, 3, 'strona: po wyłączeniu gradientu nic nie jest próbkowane'); }
+    ok(/if \(top\) \{\s*const MEDIA/.test(code), 'tylko okno główne strony (nie ramki)'); }
+  // (c) host: kolor od strony trafia na paski od razu; zrzut tylko gdy strona jest niepewna
+  { const e = mkEnv({ pgmode: 'gradient' }), w = e.ctx.views.a; e.p.applyPgfx(); await tick(); const n0 = e.calls.length;
+    e.p.pgMsg(w, { c: [200, 30, 30], u: false }); const c1 = e.props['--pgC']; ok(/^#[0-9a-f]{6}$/.test(c1) && c1 !== '#1b1816', 'host: kolor od strony ustawiony natychmiast (' + c1 + ')');
+    await e.p.pgSample(); eq(e.calls.length, n0, 'host: pewny kolor od strony → bez zrzutu ekranu');
+    e.p.pgMsg(w, { c: [30, 30, 30], u: true }); ok(e.props['--pgC'] !== c1, 'host: przy „niepewnym” przybliżenie jest od razu'); await e.p.pgSample(); eq(e.calls.length > n0, true, 'host: przy „niepewnym” dochodzi zrzut krawędzi');
+    const w2 = { _pgc: null }; e.ctx.views.b = w2; const c2 = e.props['--pgC']; e.p.pgMsg(w2, { c: [0, 255, 0], u: false }); eq([e.props['--pgC'], w2._pgc], [c2, [0, 255, 0]], 'host: komunikat z nieaktywnej karty tylko zapamiętany (pasek się nie zmienia)');
+    e.ctx.S.settings.ui.pgmode = 'theme'; e.p.pgMsg(w, { c: [1, 2, 3], u: false }); eq(e.props['--pgC'], c2, 'host: poza trybem gradientu komunikaty są ignorowane');
+    e.ctx.S.settings.ui.pgmode = 'gradient'; w._pgc = [90, 90, 120]; w._pgu = false; e.p.pgSoon(); const c3 = e.props['--pgC']; ok(c3 !== c2, 'host: zmiana karty od razu pokazuje ostatni znany kolor tej strony (' + c3 + ')');
+    const sent = []; e.p.pgGuest({ send: (ch, v) => sent.push([ch, v]) }, true); e.p.pgGuest({ send: () => { throw new Error('x'); } }, false); eq(sent, [['pg-on', true]], 'host: włącza odczyt w stronie kanałem pg-on i znosi kartę, która jeszcze nie jest gotowa');
+    const hk = { l: {}, addEventListener(ev, f) { this.l[ev] = f; } }; e.ctx.views.a = Object.assign(hk, { _pgc: [1, 2, 3], _pgu: true }); e.p.pgHook(hk); hk.l['did-start-navigation']({ isMainFrame: true, isInPlace: true }); eq(hk._pgc, [1, 2, 3], 'nawigacja w obrębie strony nie kasuje koloru'); hk.l['did-start-navigation']({ isMainFrame: true, isInPlace: false }); eq([hk._pgc, hk._pgu], [null, false], 'nowa strona kasuje stary kolor');
+    hk.l['ipc-message']({ channel: 'pg-color', args: [{ c: [5, 6, 7], u: false }] }); eq(hk._pgc, [5, 6, 7], 'host odbiera kanał pg-color'); hk.l['ipc-message']({ channel: 'inny', args: [{ c: [9, 9, 9] }] }); eq(hk._pgc, [5, 6, 7], 'inne kanały są ignorowane'); }
+  ok(/'pg-on'/.test(rd('wv-preload.js')) && /ipcRenderer\.sendToHost\('pg-color'/.test(rd('wv-preload.js')), 'wv-preload.js: kanały pg-on i pg-color');
 };

@@ -1,5 +1,5 @@
 'use strict';
-// Czcionki (v49.9): odczyt nazw rodzin z plików czcionek, lista czcionek systemu, czcionki dodane do przeglądarki, mostek IPC i lista w ustawieniach.
+// Czcionki (v50.0): odczyt nazw rodzin z plików czcionek, lista czcionek systemu, czcionki dodane do przeglądarki, mostek IPC i lista w ustawieniach.
 const { eq, ok } = require('./helpers'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), F = require('../fonts');
 const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
 // minimalny plik sfnt: nagłówek + katalog z jedną tabelą „name” (rekordy: [platforma, kodowanie, język, id, tekst])

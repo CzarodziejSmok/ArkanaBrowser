@@ -1077,7 +1077,7 @@ afxKick();
 // ---------- aplikacja: tłumacz (bez logowania i opłat, wymaga internetu) ----------
 // Główne źródło: publiczny punkt końcowy tłumacza Google (bez klucza); zapasowe: MyMemory. Zapytania wykonuje proces główny.
 const TRL=['af','sq','am','ar','hy','az','eu','be','bn','bs','bg','ca','ceb','zh-CN','zh-TW','co','hr','cs','da','nl','en','eo','et','fi','fr','fy','gl','ka','de','el','gu','ht','ha','haw','iw','hi','hmn','hu','is','ig','id','ga','it','ja','jw','kn','kk','km','rw','ko','ku','ky','lo','la','lv','lt','lb','mk','mg','ms','ml','mt','mi','mr','mn','my','ne','no','ny','or','ps','fa','pl','pt','pa','ro','ru','sm','gd','sr','st','sn','sd','si','sk','sl','so','es','su','sw','sv','tl','tg','ta','tt','te','th','tr','tk','uk','ur','ug','uz','vi','cy','xh','yi','yo','zu'];
-// (v49.9) TRFIX, trChunks, trGtx, trMym i trTranslate są teraz w 25-shared.js (rdzeń): korzysta z nich też lista zmian (23-changelog.js), która działa bez modułu aplikacji.
+// (v50.0) TRFIX, trChunks, trGtx, trMym i trTranslate są teraz w 25-shared.js (rdzeń): korzysta z nich też lista zmian (23-changelog.js), która działa bez modułu aplikacji.
 function mountTr(el,w){
   const LC=S.settings.ui.lang, L=IL();
   const dflt={pl:'pl',szl:'pl',en:'en',de:'de',es:'es',fr:'fr',he:'iw',zh:'zh-TW'}[LC]||'en';

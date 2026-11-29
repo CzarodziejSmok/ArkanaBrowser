@@ -1,5 +1,5 @@
 'use strict';
-// Moduły opcjonalne (v49.9): panel aplikacji i gry jest osobnym plikiem js/apps.js, wczytywanym dopiero po włączeniu. Test ładuje rdzeń i moduł w vm
+// Moduły opcjonalne (v50.0): panel aplikacji i gry jest osobnym plikiem js/apps.js, wczytywanym dopiero po włączeniu. Test ładuje rdzeń i moduł w vm
 // z „wszystkożernymi” atrapami DOM, więc wykrywa błędy kolejności ładowania (ReferenceError, TDZ) i sprawdza, że wyłączony moduł nie jest ładowany.
 const { eq, ok } = require('./helpers'), fs = require('fs'), path = require('path'), vm = require('vm'), B = require('../tools/bundle.js');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
