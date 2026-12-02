@@ -16,7 +16,7 @@ function dlRing(){
 }
 function dlBubble(msg){
   let e=$('dlt'); if(!e){ e=document.createElement('div'); e.id='dlt'; document.body.appendChild(e); e.onclick=()=>{ e.classList.remove('open'); dlToggle(true); }; }
-  const r=$('dlb').getBoundingClientRect(); e.style.top=(r.bottom+8)+'px'; e.style.right=Math.max(6,innerWidth-r.right-6)+'px';
+  const r=dlAnchor(); e.style.top=(r.bottom+8)+'px'; e.style.right=Math.max(6,innerWidth-r.right-6)+'px';
   e.innerHTML='<b></b><small></small>'; e.firstChild.textContent=msg; e.lastChild.textContent=t('Kliknij, aby zobaczyć szczegóły');
   e.classList.add('open'); clearTimeout(dlBub); dlBub=setTimeout(()=>e.classList.remove('open'),3600);
 }
@@ -50,6 +50,11 @@ function dlRender(){
     if(bar){ bar.style.width=(pc<0?30:pc)+'%'; bar.classList.toggle('ind',pc<0); } if(tx) tx.textContent=pc<0?'…':pc+'%'; });
   const c=document.querySelector('#dlp .dlh button'); if(c) c.disabled=!DL.some(r=>r.state!=='active'&&r.state!=='queued');
 }
+// przycisk pobranych może być ukryty przez 38-barfit.js (wąskie okno): wtedy panel kotwiczy się przy przycisku menu
+// karta otwarta tylko po to, by pobrać plik (nigdy nie pokazała strony), jest zamykana po starcie pobierania (downloads.js → 'dl-close-blank')
+function dlCloseBlank(id){ for(const k in views){ try{ if(views[k].getWebContentsId()===id){ const t=findTab(k); if(t&&!t.title) closeTab(k); return; } }catch{} } }
+try{ window.api.onDlCloseBlank(dlCloseBlank); }catch(e){ console.warn('Zły preload.js – podmień go na nowy',e); }
+const dlAnchor=()=>{ const r=$('dlb').getBoundingClientRect(); return r.width?r:$('menub').getBoundingClientRect(); };
 function dlToggle(on){
   let p=$('dlp'); if(!p){ p=document.createElement('div'); p.id='dlp'; p.innerHTML='<div class="dlh"><b>Pobrane</b><button id="dlclr">Wyczyść listę</button></div><div class="dll"></div>'; document.body.appendChild(p);
     p.addEventListener('click',e=>{ const t_=e.target, f=t_.closest('.dl-fold'), x=t_.closest('.dl-x'), m=t_.closest('.dl-mn,.dl-ic');
@@ -57,7 +62,7 @@ function dlToggle(on){
       else if(x){ if(x.classList.contains('rm')){ window.api.dlRemove(x.dataset.id); DL=DL.filter(r=>r.id!==x.dataset.id); dlSched(); } else window.api.dlCancel(x.dataset.id); }
       else if(m){ const id=(m.dataset.id||m.parentNode.dataset.id), r=DL.find(z=>z.id===id); if(r&&r.state==='done') window.api.dlOpen(id); }
       else if(t_.id==='dlclr') window.api.dlClear().then(l=>{ const keep=new Set(l.map(r=>r.id)); DL=DL.filter(r=>keep.has(r.id)||r.state==='active'||r.state==='queued'); DLSIG=''; dlSched(); }).catch(()=>{}); }); }
-  DLOPEN=on===undefined?!DLOPEN:on; const b=$('dlb'); if(DLOPEN){ const r=b.getBoundingClientRect(); p.style.top=(r.bottom+6)+'px'; p.style.right=Math.max(6,innerWidth-r.right-6)+'px'; const bb=$('dlt'); if(bb) bb.classList.remove('open'); DLSIG=''; dlRender(); }
+  DLOPEN=on===undefined?!DLOPEN:on; const b=$('dlb'); if(DLOPEN){ const r=dlAnchor(); p.style.top=(r.bottom+6)+'px'; p.style.right=Math.max(6,innerWidth-r.right-6)+'px'; const bb=$('dlt'); if(bb) bb.classList.remove('open'); DLSIG=''; dlRender(); }
   p.classList.toggle('open',DLOPEN); b.classList.toggle('on',DLOPEN);
 }
 (function(){

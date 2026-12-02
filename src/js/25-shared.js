@@ -1,4 +1,4 @@
-// ---------- wspólne dla rdzenia i modułu aplikacji (v49.9) ----------
+// ---------- wspólne dla rdzenia i modułu aplikacji (v50.0) ----------
 // Te funkcje leżały w plikach aplikacji (14 i 17), ale używa ich też rdzeń (lista języków, tłumaczenie listy zmian), a rdzeń musi działać bez modułu aplikacji.
 const capF=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const TRFIX={iw:'he',jw:'jv'};   // kody Google -> kody ISO (nazwy języków, MyMemory)

@@ -982,20 +982,42 @@ v49.9 - moduły, czcionki, kolory stron
 
 
 ==========================================================================
-v50.0 - moduły, czcionki, kolory stron, pasek okna, menu kontekstowe
+v50.0 - pasek okna, menu kontekstowe
 ==========================================================================
-- Panel aplikacji i gry to moduł opcjonalny: wyłączony nie jest wczytywany przy starcie (Ustawienia → System → Moduły)
-- Czcionki: lista czcionek zainstalowanych w systemie Windows i możliwość dodania własnych czcionek do przeglądarki
-- Naprawa: „Wyłączone” w kolorach stron faktycznie usuwa kolorowanie stron Google
-- Gradient kolorów: kolor krawędzi strony czytany w samej stronie, reaguje od razu na zmiany jej wyglądu (bez zrzutów ekranu); strona zachowuje oryginalne tło
-- Naprawa: gradient na górnym pasku nie znikał pod wielokolorowym motywem po włączeniu w trakcie pracy
-- Pasek okna: przy zwężaniu elementy znikają od najmniej ważnego, a ukryte są w menu ⋮
-- Naprawa: pasek kart po zmianie rozmiaru okna (przewijanie poziome, widoczna aktywna karta, brak niewidocznych kart)
-- Menu kontekstowe (prawy przycisk): linki, obrazy, wideo, zaznaczony tekst, pola edycji, strona, ramki, zbadaj element; menu w polach tekstowych interfejsu
+- Pasek okna: przy zwężaniu elementy znikają od najmniej ważnego (napis „Arkana”, powiększenie, logo, pobrane, minimalizuj, dalej, maksymalizuj, odśwież, wstecz, adres, menu, zamknij), a ukryte są w menu ⋮
+- Menu kontekstowe (prawy przycisk) na stronach: linki, obrazy, wideo i dźwięk, zaznaczony tekst, pola edycji z podpowiedziami pisowni, ramki, „Zbadaj element”
+- Menu kontekstowe w polach tekstowych Arkany (pasek adresu z „Wklej i przejdź”, ustawienia, notatki)
+- Pasek kart: przewijanie poziome i zawsze widoczna aktywna karta; ikona karty, której nie da się wczytać, jest zastępowana gwiazdką
 
-
-**************************************************************************
+==========================================================================
 v50.0.1 - poprawka menu kontekstowego
-**************************************************************************
+==========================================================================
 - Menu kontekstowe na stronach otwiera się lewym górnym rogiem tuż na prawo od kursora (gdy się nie mieści, przesuwa się w górę o tyle, ile trzeba)
 - Naprawa: menu pojawiało się przesunięte o położenie karty w oknie; „Zbadaj element” i „Kopiuj obraz” dostają teraz poprawne współrzędne
+
+
+==========================================================================
+v50.0.2 - karty, pobieranie z innych programów
+==========================================================================
+- Naprawa: karty na pasku wypełniają całą szerokość paska także po zmianie rozmiaru okna (wcześniej zostawały skurczone, z pustym miejscem po prawej)
+- Pobieranie z innych programów (np. Discord): plik pobiera się bez otwierania pustej białej karty, a okno wraca na wierzch jak dotąd
+- Karta otwarta tylko po to, by pobrać plik, zamyka się sama po starcie pobierania
+- Naprawa: film na pełnym ekranie nie blokuje już okna po otwarciu nowej karty
+- Znaczek wyciszenia na zwężonych kartach nie poszerza karty
+
+
+==========================================================================
+v50.1.0 - kalkulator z wyświetlaczem 7-segmentowym
+==========================================================================
+- Kalkulator: wyświetlacz 7-segmentowy (własna czcionka, nieaktywne segmenty widoczne pod cyframi) na wyświetlaczu, w wierszu działania i w historii; błąd pokazuje „Err”
+- Ustawienia kalkulatora (⚙): białe cyfry, płaski kolor akcentu albo kolor akcentu z efektami (pulsowanie, biała poświata, drobinki w cyfrach, płynne przechodzenie między kolorami akcentu)
+- Klawisze kalkulatora mają czcionkę typu Helvetica/Arial
+
+
+**************************************************************************
+v50.2.0 - maksymalizacja okien aplikacji, blokada pasków bocznych
+**************************************************************************
+- Okna aplikacji: przycisk maksymalizacji obok zamknięcia (okno zajmuje cały obszar między paskami bocznymi i pod paskiem kart; po ruchu lub zmianie rozmiaru ikona wraca do maksymalizacji, kolejny klik przywraca poprzednie miejsce i rozmiar)
+- Ustawienia → Interfejs: opcja blokady pasków bocznych w stanie zwiniętym
+- Zaznaczenia ikon na paskach bocznych zaokrąglone także od strony wewnętrznej, podążają za paskiem przy zwijaniu i rozwijaniu
+- Ikona ustawień ma teraz zaznaczenie jak pozostałe ikony

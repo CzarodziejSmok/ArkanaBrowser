@@ -85,8 +85,17 @@ Object.assign(ACTS,{ 'new-window':()=>newWindow(false), 'incognito':()=>newWindo
 
 // menu przeglądarki (przycisk ⋮ na górnym pasku)
 function browserMenu(){
-  const b=$('menub'), r=b.getBoundingClientRect();
-  showMenu(r.right-230,r.bottom+4,[
+  const b=$('menub'), r=b.getBoundingClientRect(), h=BF.hidden, ov=[];   // to, co zniknęło z wąskiego paska (38-barfit.js), jest tutaj
+  if(h.has('brand')) ov.push({l:'Strona startowa',f:goHome});
+  if(h.has('back')) ov.push({l:'Wstecz',a:'back',off:!(V()&&V().canGoBack()),f:()=>act('back')});
+  if(h.has('fwd')) ov.push({l:'Dalej',a:'forward',off:!(V()&&V().canGoForward()),f:()=>act('forward')});
+  if(h.has('rel')) ov.push({l:'Odśwież',off:!V(),f:()=>{ try{ V().reload(); }catch{} }});
+  if(h.has('dl')) ov.push({l:'Pobrane',f:()=>dlToggle(true)});
+  if(h.has('zm')&&T()&&Math.abs(zoomGet(T())-1)>.001) ov.push({l:'Przywróć powiększenie 100%',a:'zoom-reset',f:()=>zoomSet(1)});
+  if(h.has('min')) ov.push({l:'Minimalizuj',f:()=>$('wmin').click()});
+  if(h.has('max')) ov.push({l:'Maksymalizuj',f:()=>$('wmax').click()});
+  if(ov.length) ov.push('sep');
+  showMenu(r.right-230,r.bottom+4,[...ov,
     {l:'Nowa karta',a:'new-tab',f:()=>newTab()},
     {l:'Nowe okno',a:'new-window',f:()=>newWindow(false)},
     {l:'Nowe okno incognito',a:'incognito',f:()=>newWindow(true)},

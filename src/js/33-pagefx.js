@@ -35,15 +35,25 @@ function pgLayout(){
   r.setProperty('--pgTH',Math.max(1,Math.round(m.top))+'px'); r.setProperty('--pgLB',Math.max(1,Math.round(l.width))+'px');
   r.setProperty('--pgRB',Math.max(1,rw.offsetParent===null?1:Math.round(rr.width))+'px');
 }
-// v49.9: zrzut (capturePage) ukrytej lub zasłoniętej karty potrafi nigdy się nie zakończyć; wcześniej PGF.busy zostawało wtedy „true” na stałe i gradient przestawał się
+// v50.0: zrzut (capturePage) ukrytej lub zasłoniętej karty potrafi nigdy się nie zakończyć; wcześniej PGF.busy zostawało wtedy „true” na stałe i gradient przestawał się
 // aktualizować do końca sesji. Teraz każdy odczyt ma limit czasu, a po limicie próbujemy zapasowego odczytu z DOM strony.
 const pgTO=(p,ms)=>new Promise(res=>{ let done=false; const tm=setTimeout(()=>{ if(!done){ done=true; res(null); } },ms); Promise.resolve(p).then(v=>{ if(!done){ done=true; clearTimeout(tm); res(v); } },()=>{ if(!done){ done=true; clearTimeout(tm); res(null); } }); });
+// v50.0: kolor przy krawędziach czyta sama strona (wv-preload.js, kanał 'pg-color'), więc zmiana wyglądu strony trafia na paski od razu, a zrzut ekranu
+// (drogi) jest tylko zapasem dla stron, których tło to obraz, wideo lub canvas (strona zgłasza wtedy „niepewne”, m.u) oraz dla kart bez skryptu.
+function pgGuest(w,on){ try{ w.send('pg-on',!!on); }catch{} }
+function pgMsg(w,m){
+  if(!m||typeof m!=='object') return; w._pgc=Array.isArray(m.c)&&m.c.length>=3?[m.c[0]|0,m.c[1]|0,m.c[2]|0]:null; w._pgu=!!m.u;
+  if(!PGF||!pgOn()) return; const t=T(); if(!t||views[t.id]!==w||home.style.display!=='none') return;
+  if(w._pgc) pgSet({c:w._pgc});   // od razu (także gdy niepewne: przybliżenie, które zrzut za chwilę poprawi)
+  if(w._pgu) pgSoon();
+}
 async function pgSample(){
   if(!PGF||!pgOn()) return;
   if(PGF.busy&&Date.now()-PGF.bt<4000) return; PGF.busy=true; PGF.bt=Date.now();
   try{
     const t=T(), w=t&&views[t.id]; let cols=null;
-    if(w&&t.url&&home.style.display==='none'){   // strona startowa: kolor tła interfejsu
+    if(w&&t.url&&home.style.display==='none'&&w._pgc&&!w._pgu){ cols={c:w._pgc}; }   // strona zgłasza pewny kolor: bez zrzutu
+    else if(w&&t.url&&home.style.display==='none'){   // strona startowa: kolor tła interfejsu
       try{ cols=await pgTO(window.api.pageColors(w.getWebContentsId(),{w:w.clientWidth,h:w.clientHeight}),1800); }catch{}   // rozmiar karty: proces główny zrzuca tylko pasy przy krawędziach
       if(!cols||!cols.c){ try{ const c=await pgTO(w.executeJavaScript(PG_DOM),1500); if(Array.isArray(c)) cols={c}; }catch{} }
     }
@@ -51,16 +61,24 @@ async function pgSample(){
   }catch{}
   PGF.busy=false;
 }
-function pgSoon(){ if(!PGF||!pgOn()) return; clearTimeout(PGF.tm); PGF.tm=setTimeout(pgSample,320); }
-function pgHook(w){ for(const ev of ['did-stop-loading','did-navigate','did-navigate-in-page','dom-ready']) w.addEventListener(ev,pgSoon); }
+function pgSoon(){
+  if(!PGF||!pgOn()) return; const t=T(), w=t&&views[t.id]; if(w&&w._pgc&&home.style.display==='none') pgSet({c:w._pgc});   // zmiana karty: od razu ostatni znany kolor tej strony
+  clearTimeout(PGF.tm); PGF.tm=setTimeout(pgSample,320);
+}
+function pgHook(w){
+  for(const ev of ['did-stop-loading','did-navigate','did-navigate-in-page']) w.addEventListener(ev,pgSoon);
+  w.addEventListener('dom-ready',()=>{ pgGuest(w,pgOn()); pgSoon(); });
+  w.addEventListener('did-start-navigation',e=>{ if(e.isMainFrame&&!e.isInPlace){ w._pgc=null; w._pgu=false; } });   // nowa strona: stary kolor nieaktualny
+  w.addEventListener('ipc-message',e=>{ if(e.channel==='pg-color') pgMsg(w,e.args&&e.args[0]); });
+}
 function applyPgfx(){
   if(!PGF) return;
   const u=S.settings.ui, on=pgOn(), c=document.body.classList;
-  if(PGF.mode!==u.pgmode){ const was=PGF.mode; PGF.mode=u.pgmode; if(was!==undefined) for(const k in views) injG(views[k]); }   // tryb „Kolor motywu” (kolorowanie stron Google) włączony/wyłączony na otwartych kartach
+  if(PGF.mode!==u.pgmode){ const was=PGF.mode; PGF.mode=u.pgmode; if(was!==undefined) for(const k in views) injG(views[k]); for(const k in views) pgGuest(views[k],on); }   // tryb „Kolor motywu” (kolorowanie stron Google) włączony/wyłączony na otwartych kartach
   c.toggle('pgb',on); c.toggle('pgoff',u.pgmode==='off');   // „Wyłączone”: także puste tło pod stroną jest natywne (białe), a nie w kolorze motywu
   if(on&&!$('pgframe')){ const d=document.createElement('div'); d.id='pgframe'; document.body.insertBefore(d,document.body.firstChild); }
   clearInterval(PGF.iv); PGF.iv=0;
-  if(on){ pgLayout(); pgSample(); PGF.iv=setInterval(()=>{ if(!document.hidden) pgSample(); },2500); }   // strona może się przewinąć lub zmienić kolor (bez warunku hasFocus: gdy fokus jest w stronie <webview>, dokument okna zwraca false i odświeżanie nigdy nie ruszało)
+  if(on){ pgLayout(); pgSample(); PGF.iv=setInterval(()=>{ if(!document.hidden) pgSample(); },2500); }   // zegar jest już tylko zapasem (zrzut niepewnych stron, karty bez skryptu)   // strona może się przewinąć lub zmienić kolor (bez warunku hasFocus: gdy fokus jest w stronie <webview>, dokument okna zwraca false i odświeżanie nigdy nie ruszało)
 }
 PGF={busy:false,bt:0,iv:0,tm:0,cols:{},mode:undefined};
 addEventListener('resize',()=>{ pgLayout(); pgSoon(); });

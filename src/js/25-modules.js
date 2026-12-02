@@ -1,4 +1,4 @@
-// ---------- moduły opcjonalne (v49.9) ----------
+// ---------- moduły opcjonalne (v50.0) ----------
 // Panel aplikacji i gry (pliki src/js/10–15 i 17–20, składane do js/apps.js) jest modułem: ładuje się dopiero wtedy, gdy jest włączony (Ustawienia → Aplikacje albo
 // Ustawienia → System → Moduły; to ten sam przełącznik S.settings.apps.on). Wyłączony moduł nie jest wczytywany przy starcie: nie zajmuje pamięci, nie ma pętli ani
 // nasłuchiwaczy w tle i nie dodaje niczego do interfejsu. Włączenie wczytuje go od razu; wyłączenie zamyka okna aplikacji i ukrywa pasek, a pełna oszczędność
