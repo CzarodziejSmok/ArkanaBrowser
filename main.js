@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const ffm = require('./ffmpeg');
 const imp = require('./importer');
-const perms = require('./permissions'), adblock = require('./adblock'), vaultMod = require('./vault'), wl = require('./weblogin'), tbar = require('./taskbar'), adpage = require('./adblock-page'), db = require('./defaultbrowser'), pagecolor = require('./pagecolor'), fontsMod = require('./fonts'), pagectx = require('./pagectx');
+const perms = require('./permissions'), adblock = require('./adblock'), vaultMod = require('./vault'), wl = require('./weblogin'), tbar = require('./taskbar'), adpage = require('./adblock-page'), db = require('./defaultbrowser'), pagecolor = require('./pagecolor'), fontsMod = require('./fonts'), pagectx = require('./pagectx'), extopen = require('./extopen');
 const { execFile } = require('child_process');
 const dls = require('./downloads');   // pobrane pliki, kolejka i postęp (ikona w pasku adresu)
 // Uruchomienie z kodu zrodlowego (npm start, plik .bat, electron .): js/bundle.js jest plikiem GENEROWANYM (lezy w .gitignore, nie ma go w repozytorium),
@@ -398,11 +398,26 @@ app.whenReady().then(() => {
   refreshBrowserRegistration();
 });
 // adres przekazany przez drugi proces Arkany (kliknięty link w innym programie): do ostatnio używanego zwykłego okna, w nowej karcie
-function openUrlInApp(u) {
+// Film na pełnym ekranie strony: przed otwarciem karty wychodzimy z niego (v50.0.2), bo nowa karta zostawała pod nim, a okno przestawało reagować.
+async function leaveHtmlFullscreen(w) {
+  let was = false;
+  try { await Promise.all(webContents.getAllWebContents().filter(g => !g.isDestroyed() && g.hostWebContents === w.webContents).map(g =>
+    g.executeJavaScript('(()=>{ if(document.fullscreenElement){ document.exitFullscreen(); return true; } return false; })()').then(r => { if (r) was = true; }).catch(() => {}))); } catch {}
+  return was;
+}
+async function openUrlInApp(u) {
   if (!/^(https?|file):\/\//i.test(String(u || '')) || String(u).length > 8192) return;
   const w = mru.find(x => !x.isDestroyed() && !incWins.has(x)) || mru.find(x => !x.isDestroyed());
   if (!w) { const n = createWindow(); n.webContents.once('did-finish-load', () => setTimeout(() => { try { n.webContents.send('open-tab', u); } catch {} }, 700)); return; }
-  if (w.isMinimized()) w.restore(); w.show(); w.focus(); w.webContents.send('open-tab', u);
+  if (w.isMinimized()) w.restore(); w.show(); w.focus();   // okno wraca na wierzch od razu, a dopiero potem ustalamy, co zrobić z adresem
+  // adres wskazujący plik do pobrania (np. załącznik z Discorda): pobieramy go bez nowej karty (extopen.js), bo pusta biała karta nic nie daje
+  if (/^https?:/i.test(u) && !incWins.has(w)) {
+    let dl = null; try { dl = await extopen.probe((url, o) => net.fetch(url, o), u); } catch {}
+    if (dl === true && !w.isDestroyed()) { try { w.webContents.session.downloadURL(u); return; } catch {} }
+  }
+  if (w.isDestroyed()) return;
+  const fs = await leaveHtmlFullscreen(w); if (fs) await new Promise(r => setTimeout(r, 300));
+  if (!w.isDestroyed()) w.webContents.send('open-tab', u);
 }
 app.on('second-instance', (_e, argv, _cwd, data) => { openUrlInApp((data && data.url) || db.urlFromArgv(argv)); });
 

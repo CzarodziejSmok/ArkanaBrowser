@@ -34,6 +34,19 @@ Karty i foldery: przeciągnij, by zmienić kolejność; wyciągnij poza pasek i 
 - Proces główny: `main.js`, `permissions.js` (zgody stron), `vault.js` (sejf haseł), `adblock.js` (blokowanie reklam), `weblogin.js` (logowanie Google i klucze dostępu), `importer.js` (import z innych przeglądarek), `updater.js`.
 - `npm test` uruchamia testy jednostkowe z katalogu `tests/` (bez dodatkowych pakietów). `index.html` ma politykę CSP: bez skryptów wbudowanych i bez `onclick=` w kodzie HTML.
 
+## v50.2.0
+- Okna aplikacji: przycisk maksymalizacji obok zamknięcia (rozciąga okno na cały obszar między paskami bocznymi i pod paskiem kart; po ruchu lub zmianie rozmiaru wraca do ikony maksymalizacji, a drugi klik przywraca poprzednie miejsce i rozmiar).
+- Ustawienia → Interfejs → Panele boczne: „Zablokuj paski boczne w stanie zwiniętym”.
+- Zaznaczenia ikon na paskach bocznych są zaokrąglone także od strony wewnętrznej i podążają za paskiem przy zwijaniu i rozwijaniu; ikona ustawień dostała to samo zaznaczenie co pozostałe.
+
+## v50.1.0
+- Kalkulator: wyświetlacz 7-segmentowy (czcionka „Arkana Seg7”, nieaktywne segmenty widoczne pod cyframi) na wyświetlaczu, w wierszu działania i w historii. Ustawienia kalkulatora (⚙): białe cyfry, płaski kolor akcentu albo kolor akcentu z efektami (pulsowanie, biała poświata, drobinki, płynne przechodzenie między kolorami akcentu). Klawisze mają czcionkę typu Helvetica/Arial.
+
+## v50.0.2
+- Pasek kart: karty wypełniają całą szerokość paska także po zmianie rozmiaru okna (wcześniej w trybie „same ikony” zostawały skurczone, z pustym miejscem po prawej).
+- Pobieranie z innych programów (np. Discord): plik jest pobierany bez otwierania pustej białej karty, a okno wraca na wierzch jak dotąd. Karta otwarta tylko po to, by pobrać plik, zamyka się sama.
+- Film na pełnym ekranie nie blokuje już okna po otwarciu nowej karty.
+
 ## v50.0.1
 - Menu kontekstowe otwiera się lewym górnym rogiem tuż na prawo od kursora (gdy się nie mieści, przesuwa się w górę o tyle, ile trzeba, lub otwiera na lewo od kursora). Naprawione przesunięcie menu na stronach.
 

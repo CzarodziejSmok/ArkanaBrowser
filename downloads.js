@@ -1,4 +1,5 @@
 'use strict';
+const extopen = require('./extopen');
 // Pobieranie plików: lista pobranych, kolejka (jedno pobieranie naraz, reszta czeka) i postęp wysyłany do okna, które pobiera.
 // Pliki trafiają od razu do folderu „Pobrane” systemu (bez okna wyboru). Lista zwykłych okien jest zapamiętywana w downloads.json,
 // pobrania z okien incognito żyją tylko w pamięci i są widoczne tylko w oknie, które je rozpoczęło.
@@ -42,6 +43,8 @@ function install(ses) {
   const inc = arguments[1] === true;
   ses.on('will-download', (_e, item, wc) => {
     const host = wc && !wc.isDestroyed() ? (wc.hostWebContents || wc) : null, wid = host ? host.id : (BrowserWindow.getAllWindows()[0] || { webContents: { id: 0 } }).webContents.id;
+    // karta (<webview>), która nigdy nie pokazała strony, a od razu zaczęła pobierać plik, jest zbędna: okno ją zamyka (zamiast zostawiać pustą białą kartę)
+    try { if (wc && !wc.isDestroyed() && wc.hostWebContents && !wc.hostWebContents.isDestroyed() && extopen.isBlankUrl(wc.getURL())) wc.hostWebContents.send('dl-close-blank', wc.id); } catch {}
     let dir; try { dir = app.getPath('downloads'); } catch { dir = app.getPath('userData'); }
     const name = safeName(item.getFilename()), full = uniquePath(dir, name);
     try { item.setSavePath(full); } catch {}

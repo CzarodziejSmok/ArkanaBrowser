@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('api', {
   setKeys: k => ipcRenderer.send('set-keys', k),
   mouseKey: m => ipcRenderer.sendSync('mouse-key', m),
   pageColors: (id, sz) => ipcRenderer.invoke('page-colors', id, sz),
+  onDlCloseBlank: cb => ipcRenderer.on('dl-close-blank', (_e, id) => cb(id)),
   onPageCtx: cb => ipcRenderer.on('page-ctx', (_e, m) => cb(m)),
   ctxAct: (id, act, arg) => ipcRenderer.invoke('ctx-act', id, act, arg),
   clipWrite: s => ipcRenderer.invoke('clip-write', String(s)),

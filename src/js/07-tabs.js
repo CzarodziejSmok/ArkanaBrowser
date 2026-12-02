@@ -6,7 +6,7 @@ function later(k,ms,fn){ if(an(k)) setTimeout(fn,ms); else fn(); }
 function mkView(t){
   const w=document.createElement('webview');
   w.setAttribute('allowpopups',''); if(INC&&INCP) w.setAttribute('partition',INCP); w.setAttribute('src',t.url); w.style.display='none';
-  $('left').appendChild(w); views[t.id]=w; guestHooks(t,w); pgHook(w);
+  $('left').appendChild(w); views[t.id]=w; guestHooks(t,w); pgHook(w); ctxHook(w); fsHook(w);
   w.addEventListener('dom-ready',()=>{ injG(w); injS(w); try{ w.setAudioMuted(!!t.muted); }catch{} });
   const nv=e=>{ if(e.isMainFrame===false) return; let u=e.url, rw=false;
     try{ const x=new URL(u);   // wyszukiwania Google zawsze w trybie „Web” (udm=14): bez przeglądu AI, Gemini i trybu AI
@@ -23,7 +23,12 @@ function setUrlBar(){
   let v=t.url||''; try{ const u=new URL(v); if(isG(v)&&u.pathname==='/search') v=u.searchParams.get('q')||v; }catch{}
   url.value=v;
 }
+// pełny ekran strony (film): karta, która go włączyła; przy przełączeniu na inną kartę wychodzimy z niego, inaczej nowa karta zostaje pod nim i okno nie reaguje
+let FSV=null;
+function fsExit(){ const w=FSV; FSV=null; if(w){ try{ w.executeJavaScript('document.fullscreenElement&&document.exitFullscreen&&document.exitFullscreen()'); }catch{} } }
+function fsHook(w){ w.addEventListener('enter-html-full-screen',()=>{ FSV=w; }); w.addEventListener('leave-html-full-screen',()=>{ if(FSV===w) FSV=null; }); }
 function activate(id){
+  if(FSV&&views[id]!==FSV) fsExit();
   const f=F(); f.active=id; const t=T(); if(!t) return;
   if(t.url&&!views[t.id]) mkView(t);
   for(const k in views) views[k].style.display=(k===id)?'':'none';
@@ -105,8 +110,24 @@ function renderTabs(){
   entering.clear(); fitTabs();
   if(rising){ [...$('tabs').children,...pinBox().children].forEach((el,i)=>{ el.classList.add('rise'); el.style.animationDelay=Math.min(i,6)*28+'ms'; }); rising=false; }
 }
-function fitTabs(){ const n=F().tabs.filter(t=>!t.pinned).length; if(!n) return; const w=($('tabs').clientWidth-2*(n-1))/n; $('tabs').classList.toggle('sm',w<110); $('tabs').classList.toggle('xs',w<56); }
-new ResizeObserver(fitTabs).observe($('tabs'));
+// v50.0: pasek kart po zwężeniu okna. Wcześniej tryby „sm/xs” liczono z szerokości samego #tabs (która sama zależy od kart), a karty, które się nie mieściły, były po prostu
+// obcinane i nie dało się do nich dotrzeć (ani zobaczyć aktywnej). Teraz szerokość liczymy z dostępnego miejsca w wierszu, a pasek przewija się poziomo (kółko myszy),
+// zawsze pokazuje aktywną kartę, a krawędzie z ukrytymi kartami są wygaszane.
+function tabsEdges(){ const e=$('tabs'); e.classList.toggle('ovl',e.scrollLeft>2); e.classList.toggle('ovr',e.scrollLeft+e.clientWidth<e.scrollWidth-2); }
+function tabsReveal(){ const e=$('tabs'), a=e.querySelector('.tab.on'); if(!a) return; const er=e.getBoundingClientRect(), ar=a.getBoundingClientRect();
+  if(ar.left<er.left+6) e.scrollLeft-=er.left+6-ar.left; else if(ar.right>er.right-6) e.scrollLeft+=ar.right-(er.right-6); }
+function fitTabs(){
+  const e=$('tabs'), n=F().tabs.filter(t=>!t.pinned).length;
+  e.style.setProperty('--tn',n);   // podstawa szerokości paska = n × 202 px (zob. CSS #tabs): inaczej szerokość wynikała z treści kart i w trybie „xs” zapadała się do ~30 px na kartę
+  if(n){ const row=$('tabrow'), cs=getComputedStyle(row), avail=row.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-$('nt').offsetWidth-4, w=Math.min(200,(avail-2*(n-1))/n);
+    e.classList.toggle('sm',w<110); e.classList.toggle('xs',w<56); }
+  tabsReveal(); tabsEdges();
+}
+{ const ro=new ResizeObserver(fitTabs); ro.observe($('tabs')); ro.observe($('tabrow')); }
+// ikona karty, której nie da się wczytać, jest zastępowana gwiazdką: w trybie „xs” karta ma tylko ikonę, więc bez niej byłaby niewidoczna (puste „dziury” w pasku)
+document.addEventListener('error',e=>{ const im=e.target; if(!im||im.tagName!=='IMG'||!im.closest||!im.closest('.tab,.pt')) return; const i=document.createElement('i'); i.textContent='✺'; im.replaceWith(i); },true);
+$('tabs').addEventListener('scroll',tabsEdges,{passive:true});
+$('tabs').addEventListener('wheel',e=>{ const el=$('tabs'); if(el.scrollWidth>el.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){ el.scrollLeft+=e.deltaY; e.preventDefault(); } },{passive:false});
 $('tabs').addEventListener('click',e=>{ if(e.target.dataset.x) return closeTab(e.target.dataset.x); const t=e.target.closest('.tab'); if(t) activate(t.dataset.id); });
 for(const el of [$('pinsi'),$('lpins')]) el.addEventListener('click',e=>{ const t=e.target.closest('.pt'); if(t) activate(t.dataset.id); });
 // dużo przypiętych kart u góry: przewijanie kółkiem w poziomie (pasek przewijania pod kartami)

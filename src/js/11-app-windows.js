@@ -7,7 +7,7 @@ const APPS=[
 const AIC={calc:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="3.5" rx=".8"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',notes:'<path d="M18 12.5V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h5"/><path d="M8.5 8.5h6M8.5 12h3"/><path d="m20.5 15.2-5.7 5.7-2.8.6.6-2.8 5.7-5.7a1.4 1.4 0 0 1 2.2 2.2z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',conv:'<path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/>',files:'<path d="M12 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6l5 5v3"/><path d="M13 3v5h5"/><path d="M14 17h7M18 13.8l3 3.2-3 3.2"/>',gej:'<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/>',dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor" stroke="none"/>',mine:'<circle cx="10.5" cy="14" r="6.5"/><path d="M7.3 13a3.3 3.3 0 0 1 3.2-3"/><path d="m15.2 9.3 2.6-2.6"/><path d="M19.5 2.5v3M18 4h3"/>',snake:'<path d="M19 6H8.5a3.5 3.5 0 0 0 0 7h7a3.5 3.5 0 0 1 0 7H5"/><circle cx="19" cy="6" r="1" fill="currentColor" stroke="none"/>',wx:'<path d="M17.5 19H9a6 6 0 1 1 5.8-7.6h2.7a3.8 3.8 0 0 1 0 7.6z"/>',tr:'<path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 6 7M12 6c-.5 3-3 6-7.5 7.5"/><path d="m12 20 4.5-10L21 20M13.5 17h6"/>',mus:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/>'};
 APPS.forEach(a=>{ if(AIC[a.id]) a.ic=`<svg viewBox="0 0 24 24">${AIC[a.id]}</svg>`; });   // ikony aplikacji: liniowe SVG w stylu ikon ustawień i ChangeLog
 const APP=Object.fromEntries(APPS.map(a=>[a.id,a]));
-S.aw=S.aw||{}; S.aw.open=S.aw.open||[]; S.aw.pos=S.aw.pos||{}; S.aw.links=S.aw.links||[]; S.aw.data=S.aw.data||{};
+S.aw=S.aw||{}; S.aw.open=S.aw.open||[]; S.aw.pos=S.aw.pos||{}; S.aw.links=S.aw.links||[]; S.aw.data=S.aw.data||{}; S.aw.prev=S.aw.prev||{};
 S.aw.open=S.aw.open.filter(id=>APP[id]); S.settings.apps.bar=S.settings.apps.bar.filter(id=>APP[id]);   // usuń aplikacje, których już nie ma (np. okno testowe)
 let zTop=1;
 const GRID='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>';
@@ -31,7 +31,7 @@ const isRound=()=>document.body.classList.contains('round');
 function roundSync(w){
   const h=w.querySelector('.awh'), b=w.querySelector('.awb'); if(!h||!b||!w.isConnected) return;
   let sv=h.querySelector('.awr'); const on=isRound();
-  if(!on){ if(sv) sv.remove(); h.style.clipPath=''; ['left','right','top','bottom'].forEach(k=>b.style[k]=''); h.querySelectorAll('.ic,.awx').forEach(e=>{ e.style.left=e.style.top=e.style.transform=''; }); w.__rs=0; return; }
+  if(!on){ if(sv) sv.remove(); h.style.clipPath=''; ['left','right','top','bottom'].forEach(k=>b.style[k]=''); h.querySelectorAll('.ic,.awm,.awx').forEach(e=>{ e.style.left=e.style.top=e.style.transform=''; }); w.__rs=0; return; }
   const s=w.clientWidth; if(!s) return; if(w.__rs===s&&sv) return; w.__rs=s;
   const c=s/2, R=c, Ri=R-RBAND, A=RANG, rm=Ri+RBAND/2, f=n=>n.toFixed(1), P=(a,r)=>[c+r*Math.sin(a),c-r*Math.cos(a)];
   const [x1,y1]=P(-A,R-.5), [x2,y2]=P(A,R-.5), [x3,y3]=P(A,Ri), [x4,y4]=P(-A,Ri);
@@ -44,7 +44,7 @@ function roundSync(w){
   let n=title.length; while(n>1&&tp.getComputedTextLength()>L){ n--; tp.textContent=title.slice(0,n).trimEnd()+'…'; }
   h.style.clipPath=`path('${d}')`;
   const put=(e,a)=>{ if(!e) return; const [x,y]=P(a,rm); e.style.left=(x-e.offsetWidth/2)+'px'; e.style.top=(y-e.offsetHeight/2)+'px'; e.style.transform=''; };
-  put(h.querySelector('.ic'),-(A-16/rm)); put(h.querySelector('.awx'),A-16/rm);
+  put(h.querySelector('.ic'),-(A-16/rm)); put(h.querySelector('.awx'),A-16/rm); put(h.querySelector('.awm'),A-16/rm-30/rm);
   // prostokąt zawartości: górne rogi pod wewnętrznym łukiem paska, dolne wewnątrz koła
   const u=Ri-3, v=R-5; let best=0, bw=0, bt=0, bb=0;
   for(let hw=40;hw<Math.min(u,v);hw++){ const ht=Math.sqrt(u*u-hw*hw), hb=Math.sqrt(v*v-hw*hw), ar=hw*(ht+hb); if(ar>best){ best=ar; bw=hw; bt=ht; bb=hb; } }
@@ -53,6 +53,7 @@ function roundSync(w){
 function place(w,p){
   if(isRound()){ const s=Math.max(RMIN,p.w,p.h); p={...p,w:s,h:s}; }
   w.style.left=p.x+'px'; w.style.top=p.y+'px'; w.style.width=p.w+'px'; w.style.height=p.h+'px'; if(w.isConnected) roundSync(w);
+  if(w.__mxT&&!sameR(p,w.__mxT)){ w.__mxT=null; mxSet(w,false); }   // okno ruszone ręcznie: przycisk wraca do maksymalizacji
 }
 // punkt styku dwóch kół: odcinek wspólnej prostej, na którym odstęp między okręgami ≤ G
 function arcTouch(Lw,Rw,vert){
@@ -74,8 +75,8 @@ function openApp(id){
   let w=winOf(id); if(w&&!w.classList.contains('out')){ focusWin(w); return; }
   const k=Object.keys(S.aw.pos).length%5, aw=a.w||420, ah=a.h||300, p=S.aw.pos[id]||{x:Math.max(80,innerWidth/2-aw/2)+k*34,y:90+k*34,w:aw,h:ah};
   w=document.createElement('div'); w.className='aw'+(an('apps')?' ent':''); w.dataset.app=id; w.tabIndex=-1;
-  w.innerHTML=`<div class="awh"><i class="ic">${a.ic}</i><span>${esc(a.n)}</span><button class="awx" title="Zamknij aplikację">×</button></div><div class="awb"></div>`+['n','s','e','w','ne','nw','se','sw'].map(d=>`<i class="rz ${d}" data-d="${d}"></i>`).join('');
-  place(w,p); $('aws').appendChild(w); roundSync(w); focusWin(w);
+  w.innerHTML=`<div class="awh"><i class="ic">${a.ic}</i><span>${esc(a.n)}</span><button class="awm" title="Maksymalizuj"><svg class="m1" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg><svg class="m2" viewBox="0 0 24 24"><rect x="5" y="9" width="10" height="10" rx="2"/><path d="M9 9V7.5A1.5 1.5 0 0 1 10.5 6h6A1.5 1.5 0 0 1 18 7.5v6a1.5 1.5 0 0 1-1.5 1.5H15"/></svg></button><button class="awx" title="Zamknij aplikację">×</button></div><div class="awb"></div>`+['n','s','e','w','ne','nw','se','sw'].map(d=>`<i class="rz ${d}" data-d="${d}"></i>`).join('');
+  place(w,p); $('aws').appendChild(w); roundSync(w); mxCheck(w); focusWin(w);
   if(a.mount) a.mount(w.querySelector('.awb'),w);
   w.querySelector('.awb').prepend(Object.assign(document.createElement('canvas'),{className:'afx'})); afxKick();   // tło z cząsteczkami (wspólne)
   if(!S.aw.open.includes(id)) S.aw.open.push(id); savePos(w); renderBar(); updateContacts();
@@ -85,7 +86,30 @@ function closeApp(id){
   if(w){ savePos(w); w.classList.add('out'); later('apps',180,()=>{ w.remove(); updateContacts(); }); }
   save(); renderBar(); updateContacts();
 }
-$('aws').addEventListener('click',e=>{ const x=e.target.closest('.awx'); if(x) closeApp(x.closest('.aw').dataset.app); });
+$('aws').addEventListener('click',e=>{ const x=e.target.closest('.awx'); if(x){ closeApp(x.closest('.aw').dataset.app); return; }
+  const m=e.target.closest('.awm'); if(m) toggleMax(m.closest('.aw')); });
+// --- maksymalizacja okna aplikacji: cały obszar między paskami bocznymi i pod paskiem kart; drugi klik wraca do poprzedniego miejsca i rozmiaru ---
+function awArea(){
+  const box=$('aws').getBoundingClientRect(), m=$('main').getBoundingClientRect(), L=$('sidewrap').getBoundingClientRect(), rw=$('rwrap'), R=rw.getBoundingClientRect();
+  const x0=L.right-box.left, x1=(getComputedStyle(rw).display==='none'?m.right:R.left)-box.left, y0=m.top-box.top, y1=Math.min(m.bottom,box.bottom)-box.top;
+  return {x:Math.round(x0),y:Math.round(y0),w:Math.max(0,Math.round(x1-x0)),h:Math.max(0,Math.round(y1-y0))};
+}
+function mxRect(){ const a=awArea(); if(!isRound()) return a; const s=Math.max(RMIN,Math.min(a.w,a.h)); return {x:Math.round(a.x+(a.w-s)/2),y:Math.round(a.y+(a.h-s)/2),w:s,h:s}; }   // koło: największy kwadrat na środku obszaru
+const sameR=(a,b)=>['x','y','w','h'].every(k=>Math.abs(a[k]-b[k])<=1);
+function mxSet(w,on){ w.classList.toggle('mx',!!on); const b=w.querySelector('.awm'); if(b) b.title=on?'Przywróć':'Maksymalizuj'; }
+function mxCheck(w){ if(!w||!w.isConnected) return; const tg=mxRect(), on=sameR(rectOf(w),tg); w.__mxT=on?tg:null; mxSet(w,on); }
+function mxFit(w){ const tg=mxRect(); w.__mxT=null; place(w,tg); w.__mxT=tg; mxSet(w,true); }
+function mxAnim(w,fn){ if(!an('apps')||isRound()){ fn(); return; } w.classList.add('mxa'); fn(); clearTimeout(w.__mxA); w.__mxA=setTimeout(()=>{ w.classList.remove('mxa'); roundSync(w); updateContacts(); },260); }
+function toggleMax(w){
+  if(!w||w.classList.contains('out')) return; const id=w.dataset.app, cur=rectOf(w), tg=mxRect();
+  if(sameR(cur,tg)){   // jest na całym obszarze: wróć do poprzedniego miejsca i rozmiaru
+    const a=APP[id], pr=S.aw.prev[id]||{x:Math.max(80,innerWidth/2-(a.w||420)/2),y:90,w:a.w||420,h:a.h||300};
+    w.__mxT=null; mxAnim(w,()=>place(w,pr)); mxSet(w,false); delete S.aw.prev[id];
+  } else {             // gdziekolwiek indziej: zapamiętaj miejsce i rozciągnij na cały obszar
+    S.aw.prev[id]=cur; w.__mxT=null; mxAnim(w,()=>place(w,tg)); w.__mxT=tg; mxSet(w,true);
+  }
+  savePos(w); updateContacts();
+}
 // --- styki i scalanie okien ---
 function contactList(){
   const ws=liveWins().map(w=>({id:w.dataset.app,...rectOf(w)})), out=[], T=1.5;
@@ -135,7 +159,7 @@ const hintChip=(c,on)=>{ const e=$('kh').querySelector('.'+c); if(!e) return; if
 $('aws').addEventListener('mousedown',e=>{
   const w=e.target.closest('.aw'); if(!w||w.classList.contains('out')) return; focusWin(w);
   const rz=e.target.closest('.rz'), h=e.target.closest('.awh');
-  if(!rz&&!(h&&!e.target.closest('.awx'))) return; e.preventDefault();
+  if(!rz&&!(h&&!e.target.closest('.awx,.awm'))) return; e.preventDefault();
   startHold(w,rz?rz.dataset.d:'',e);
 });
 function startHold(w,d,e){
@@ -167,7 +191,7 @@ function startHold(w,d,e){
   const end=()=>{ if(done) return; done=true; document.body.classList.remove('dragging'); removeEventListener('mousemove',mv); removeEventListener('mouseup',end);
     document.removeEventListener('keydown',kd,true); document.removeEventListener('keyup',ku,true); hideHint(); collide=false;
     document.querySelectorAll('.aw').forEach(x=>x.classList.toggle('act',x===w));   // po puszczeniu zostaje tylko okno chwycone
-    orig.forEach((r,g)=>{ if(g.isConnected) savePos(g); }); updateContacts(); };
+    orig.forEach((r,g)=>{ if(g.isConnected){ savePos(g); mxCheck(g); } }); updateContacts(); };
   const merge=()=>{ if(!collide) return; const ids=grp.map(g=>g.dataset.app), cs=contactList().filter(c=>ids.includes(c.a)!==ids.includes(c.b));
     if(!cs.length) return;
     cs.forEach(c=>{ const mine=ids.includes(c.a)?c.a:c.b, other=mine===c.a?c.b:c.a; if(!linked(mine,other)) S.aw.links.push([mine,other]); });
@@ -181,7 +205,7 @@ function startHold(w,d,e){
   const ku=ev=>{ if(ev.key==='Shift'){ hintChip('sh',false); collide=false; refresh(); } };
   addEventListener('mousemove',mv); addEventListener('mouseup',end); document.addEventListener('keydown',kd,true); document.addEventListener('keyup',ku,true);
 }
-addEventListener('resize',()=>{ const box=$('aws').getBoundingClientRect(); document.querySelectorAll('.aw').forEach(w=>{ const x=clamp(parseFloat(w.style.left),-parseFloat(w.style.width)+90,Math.max(0,box.width-90)), y=clamp(parseFloat(w.style.top),0,Math.max(0,box.height-40)); w.style.left=x+'px'; w.style.top=y+'px'; }); updateContacts(); });
+addEventListener('resize',()=>{ const box=$('aws').getBoundingClientRect(); document.querySelectorAll('.aw').forEach(w=>{ const x=clamp(parseFloat(w.style.left),-parseFloat(w.style.width)+90,Math.max(0,box.width-90)), y=clamp(parseFloat(w.style.top),0,Math.max(0,box.height-40)); w.style.left=x+'px'; w.style.top=y+'px'; if(w.classList.contains('mx')) mxFit(w); }); updateContacts(); });
 function setWinSize(w,nw,nh){ const r=rectOf(w), box=$('aws').getBoundingClientRect(); place(w,{x:clamp(r.x,0,Math.max(0,box.width-nw)),y:r.y,w:nw,h:nh}); savePos(w); updateContacts(); }
 // sekcja w ustawieniach
 function appCard(id,added){ const a=APP[id]; return `<div class="ap${added?' added':''}" data-ap="${id}" data-add="${added?0:1}"><i class="ic">${a.ic}</i><div class="apn"><b>${esc(a.n)}</b><small>${a.ph?'wkrótce':esc(a.d||'')}</small></div><em class="apact">${added?'− Usuń':'＋ Dodaj'}</em></div>`; }

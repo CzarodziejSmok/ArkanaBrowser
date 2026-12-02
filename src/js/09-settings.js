@@ -124,8 +124,9 @@ const msg=t=>{ const e=$('sst'); if(e) e.textContent=t; };
 async function exportCfg(){ try{ const p=await window.api.exportConfig(JSON.stringify({app:'arkana-browser',version:2,settings:S.settings}),t('Zapisz konfigurację')); msg(p?t('Zapisano:')+' '+p:'Anulowano.'); }catch{ msg('Brak obsługi – podmień main.js i preload.js na nowe.'); } }
 async function importCfg(){ try{ const txt=await window.api.importConfig(t('Wczytaj konfigurację')); if(!txt) return msg('Anulowano.');
   const o=JSON.parse(txt); if(!o.settings) throw 0; S.settings=merge(DEF,normalize(o.settings)); fixBgs(); GD_(null); renderSet(); applySettings(); pushKeys(); renderBar(); save(); msg('Wczytano konfigurację ✓'); }catch{ msg('Nie udało się wczytać pliku konfiguracji.'); } }
-function toggleSet(v){ const o=v===undefined?!$('set').classList.contains('open'):v; if(!o&&recAct) stopRec(); if(o){ toggleCl(false); renderSet(); } $('set').classList.toggle('open',o); }
+function toggleSet(v){ const o=v===undefined?!$('set').classList.contains('open'):v; if(!o&&recAct) stopRec(); if(o){ toggleCl(false); renderSet(); } $('set').classList.toggle('open',o); $('gear').classList.toggle('on',o); }
 $('gear').onclick=()=>toggleSet();
+$('set').addEventListener('change',e=>{ if(e.target.id==='sblock'){ S.settings.ui.sblock=e.target.checked; applyUi(); save(); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if($('cm').classList.contains('open')) closeMenu(); else{ toggleSet(false); toggleCl(false); } } });
 
 // ---------- skróty klawiszowe ----------
@@ -190,6 +191,8 @@ function renderUi(){
   <label class="ck"><input type="checkbox" id="asstbtn" ${u.asst!==false?'checked':''}><span class="tg"></span>Pokaż przycisk panelu asystenta</label>
   <label class="ck"><input type="checkbox" id="clbtnon" ${u.clb!==false?'checked':''}><span class="tg"></span>Pokaż przycisk ChangeLog</label>
   <p class="hint">Skrót klawiszowy panelu asystenta działa także przy ukrytym przycisku (zakładka Skróty).</p>
+  <label class="ck"><input type="checkbox" id="sblock" ${u.sblock?'checked':''}><span class="tg"></span>Zablokuj paski boczne w stanie zwiniętym</label>
+  <p class="hint">Paski nie rozwijają się po najechaniu, a ikony na nich działają tak samo (nazwy widać w podpowiedziach). Rozwijają się nadal podczas zmiany nazwy folderu, przeciągania i w poradniku.</p>
   <h5>ANIMACJE</h5><p class="hint">Wyłącz animacje osobno dla każdego miejsca.</p>
   ${[['btn','Przyciski'],['fold','Foldery'],['tab','Karty'],['panel',"Panel asystenta"],['boot','Uruchamianie przeglądarki'],['bootsnd','Dźwięk uruchamiania']].map(([k,n])=>`<label class="ck"><input type="checkbox" data-an="${k}" ${u.anim[k]?'checked':''}><span class="tg"></span>${n}</label>`).join('')}
   <h5>SUWAKI</h5><label class="ck"><input type="checkbox" id="st5" ${u.step5?'checked':''}><span class="tg"></span>Suwaki przesuwają się co 5</label><p class="hint">Wszystkie suwaki w ustawieniach zmieniają wartość o 5 zamiast o 1 (np. efekty tła o 5%).</p>`;
@@ -229,9 +232,10 @@ function applyUi(){
   c.toggle('inc',INC); c.toggle('pinl',u.pinpos==='left');
   if(applyUi.pp!==undefined&&applyUi.pp!==u.pinpos&&S.cur) renderTabs(); applyUi.pp=u.pinpos;
   ['win','simple','fancy'].forEach(m=>c.toggle('wb-'+m,u.win===m)); ['simple','fancy'].forEach(m=>c.toggle('nb-'+m,u.nav===m));
-  c.toggle('round',!!u.round); c.toggle('no-asst',u.asst===false); c.toggle('no-cl',u.clb===false); c.toggle('na-btn',!u.anim.btn); arkRotTick(); arkRotKick(); c.toggle('na-fold',!u.anim.fold); c.toggle('na-tab',!u.anim.tab); c.toggle('na-panel',!u.anim.panel); c.toggle('na-apps',!u.anim.apps);
+  c.toggle('round',!!u.round); c.toggle('sblock',!!u.sblock); c.toggle('no-asst',u.asst===false); c.toggle('no-cl',u.clb===false); c.toggle('na-btn',!u.anim.btn); arkRotTick(); arkRotKick(); c.toggle('na-fold',!u.anim.fold); c.toggle('na-tab',!u.anim.tab); c.toggle('na-panel',!u.anim.panel); c.toggle('na-apps',!u.anim.apps);
   const ws=document.querySelectorAll('.aw'); if(ws.length){ ws.forEach(w=>{ w.__rs=0; place(w,rectOf(w)); roundSync(w); }); updateContacts(); }
   applyPgfx(); applyFont();
+  try{ document.dispatchEvent(new Event('arkana-theme')); }catch{}   // kalkulator (12-app-calc.js) odświeża kolory cyfr
 }
 function startRec(a){ recAct=a; held.clear(); peak.clear(); try{ window.api.pauseKeys(true); }catch{} renderKeys(); }
 function stopRec(){ recAct=null; held.clear(); peak.clear(); try{ window.api.pauseKeys(false); }catch{} }
