@@ -126,7 +126,8 @@ async function importCfg(){ try{ const txt=await window.api.importConfig(t('Wczy
   const o=JSON.parse(txt); if(!o.settings) throw 0; S.settings=merge(DEF,normalize(o.settings)); fixBgs(); GD_(null); renderSet(); applySettings(); pushKeys(); renderBar(); save(); msg('Wczytano konfigurację ✓'); }catch{ msg('Nie udało się wczytać pliku konfiguracji.'); } }
 function toggleSet(v){ const o=v===undefined?!$('set').classList.contains('open'):v; if(!o&&recAct) stopRec(); if(o){ toggleCl(false); renderSet(); } $('set').classList.toggle('open',o); $('gear').classList.toggle('on',o); }
 $('gear').onclick=()=>toggleSet();
-$('set').addEventListener('change',e=>{ if(e.target.id==='sblock'){ S.settings.ui.sblock=e.target.checked; applyUi(); save(); } });
+$('set').addEventListener('change',e=>{ if(e.target.id==='seai'){ S.settings.search.ai=e.target.checked; save(); for(const k in views) injG(views[k]); }
+  if(e.target.id==='sblock'){ S.settings.ui.sblock=e.target.checked; applyUi(); save(); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if($('cm').classList.contains('open')) closeMenu(); else{ toggleSet(false); toggleCl(false); } } });
 
 // ---------- skróty klawiszowe ----------
@@ -180,6 +181,8 @@ function renderUi(){
   <h5>PRZYCISKI NAWIGACJI</h5><p class="hint">Strzałki, odświeżanie i napis Arkana</p>${seg('nav',[['simple','Prosty'],['fancy','Rozbudowany']])}
   <h5>WYSZUKIWARKA</h5><p class="hint">Używana, gdy w pasku adresu wpiszesz tekst zamiast adresu.</p>
   <div class="sew">${Object.keys(SE).map(k=>`<button class="seb${S.settings.search.engine===k?' on':''}" data-se="${k}">${SE[k].n}</button>`).join('')}<button class="seb${S.settings.search.engine==='custom'?' on':''}" data-se="custom">Własna...</button></div>
+  <label class="ck"><input type="checkbox" id="seai" ${S.settings.search.ai?'checked':''}><span class="tg"></span>Tryb AI w wyszukiwarce Google</label>
+  <p class="hint">Wyłączony (domyślnie): wyniki Google zawsze w widoku WWW, bez przeglądu AI i przycisku „Tryb AI”. Włączony: Google działa bez zmian.</p>
   ${S.settings.search.engine==='custom'?`<input id="secust" class="sein${seValid(S.settings.search.custom)?'':' bad'}" placeholder="https://example.com/search?q=%s" value="${esc(S.settings.search.custom||'')}"><p class="hint">Wpisz adres wyszukiwania z %s w miejscu zapytania.</p>`:''}
   <h5>PRZYPIĘTE KARTY</h5><p class="hint">Gdzie wyświetlać przypięte karty. Kartę można przypiąć, przeciągając ją nad wybrany pasek.</p>${seg('pinpos',[['top','Pasek u góry'],['left','Lewy pasek pod folderami']])}
   <h5>IKONA APLIKACJI</h5><label class="ck"><input type="checkbox" id="dynicon" ${u.dynicon!==false?'checked':''}><span class="tg"></span>Ikona aplikacji w kolorach motywu</label>
@@ -220,12 +223,16 @@ function renderSysTab(){
   <label class="ck"><input type="checkbox" id="updl" ${S.settings.upd.dl?'checked':''}><span class="tg"></span>Pobieraj aktualizacje automatycznie</label>
   <p class="hint">Aktualizacje pochodzą z oficjalnych wydań projektu na GitHubie. Pobrane pliki są weryfikowane sumą SHA-512, a zainstalowana aktualizacja uruchamia się przy zamknięciu przeglądarki lub od razu na życzenie.</p>
   <h5>IMPORT Z INNEJ PRZEGLĄDARKI</h5><p class="hint">Zakładki, historia i ciasteczka z Chrome, Edge, Firefoksa, Opery, Brave i Vivaldi lub z pliku zakładek.</p><div class="br"><button id="impopen">Importuj dane...</button></div>
+  <h5>POBIERANE PLIKI</h5>
+  <label class="ck"><input type="checkbox" id="dlcustom" ${S.settings.dl.custom?'checked':''}><span class="tg"></span>Własna lokalizacja pobierania plików</label>
+  <p class="hint">Domyślnie pliki trafiają do folderu „Pobrane” systemu. Po włączeniu wskażesz inny folder: wpisz ścieżkę albo wybierz ją przyciskiem z ikoną folderu.</p>
+  <div class="ad ${S.settings.dl.custom?'open':''}" id="dlad"><div class="adi"><div class="hk"><textarea id="dlpath" rows="1" data-c="${esc(S.settings.dl.dir||DLSYS)}" autocomplete="off" spellcheck="false" placeholder="C:\\Users\\...\\Pobrane">${esc(dlShow(S.settings.dl.dir||DLSYS))}</textarea><button id="dlpick" class="dlf" title="Wybierz folder"><svg viewBox="0 0 24 24"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></button></div><div id="dlmsg" class="dlmsg"></div></div></div>
   <h5>PRZEGLĄDARKA DOMYŚLNA</h5><p class="hint" id="defst"></p><p class="hint" id="defhint"></p><div class="br"><button id="defset">Ustaw Arkanę jako domyślną</button></div>
   <h5>PORADNIK</h5><p class="hint">Krótki przewodnik po najważniejszych miejscach interfejsu. Sam pokazuje się tylko przy pierwszym uruchomieniu.</p><div class="br"><button id="tourbtn">Pokaż poradnik ponownie</button></div>
   <h5>KONFIGURACJA</h5><div class="br"><button id="ex">Zapisz do pliku…</button><button id="imp">Wczytaj z pliku…</button><button id="rs">Domyślne</button></div><p class="hint">Zapis i wczytanie obejmują wszystkie ustawienia, ale nie karty i foldery.</p><div id="sst"></div>
   <h5>O PROGRAMIE</h5>
   <p class="hint">Arkana Browser ${UPD.cur?'v'+UPD.cur:VERSION}</p>`;
-  paintSliders(); updPaint(); defPaint();
+  paintSliders(); updPaint(); defPaint(); dlFill();
 }
 function applyUi(){
   const u=S.settings.ui, c=document.body.classList;

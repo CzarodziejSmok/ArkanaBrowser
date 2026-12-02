@@ -9,8 +9,8 @@ function mkView(t){
   $('left').appendChild(w); views[t.id]=w; guestHooks(t,w); pgHook(w); ctxHook(w); fsHook(w);
   w.addEventListener('dom-ready',()=>{ injG(w); injS(w); try{ w.setAudioMuted(!!t.muted); }catch{} });
   const nv=e=>{ if(e.isMainFrame===false) return; let u=e.url, rw=false;
-    try{ const x=new URL(u);   // wyszukiwania Google zawsze w trybie „Web” (udm=14): bez przeglądu AI, Gemini i trybu AI
-      if(isG(u)&&x.pathname==='/search'&&!x.searchParams.has('tbm')){ const m=x.searchParams.get('udm'); if(!m||m==='50'){ x.searchParams.set('udm','14'); u=x.toString(); rw=true; try{ w.loadURL(u); }catch{} } } }catch{}
+    try{ const x=new URL(u);   // wyszukiwania Google w trybie „Web” (udm=14): bez przeglądu AI, Gemini i trybu AI (chyba że włączono Tryb AI w ustawieniach)
+      if(!(S.settings.search||{}).ai&&isG(u)&&x.pathname==='/search'&&!x.searchParams.has('tbm')){ const m=x.searchParams.get('udm'); if(!m||m==='50'){ x.searchParams.set('udm','14'); u=x.toString(); rw=true; try{ w.loadURL(u); }catch{} } } }catch{}
     t.url=u; if(!rw) histAdd(t,u); if(T()===t) setUrlBar(); save(); };
   w.addEventListener('did-navigate',nv); w.addEventListener('did-navigate-in-page',nv);
   w.addEventListener('page-title-updated',e=>{ t.title=e.title; histTitle(t,e.title); renderTabsSoon(); save(); });

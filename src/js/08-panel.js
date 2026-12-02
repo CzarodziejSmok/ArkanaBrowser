@@ -4,7 +4,7 @@ function setPanel(v){ S.panel=v; right.classList.toggle('open',v); split.classLi
 function togglePanel(){ const v=!S.panel; setPanel(v); if(v&&cw.getAttribute('src')==='about:blank') cw.setAttribute('src','https://claude.ai/new'); }
 const SE={googleweb:{n:'Google (tylko wyniki WWW)',url:'https://www.google.com/search?q=%s&udm=14'},google:{n:'Google',url:'https://www.google.com/search?q=%s'},bing:{n:'Bing',url:'https://www.bing.com/search?q=%s'},duckduckgo:{n:'DuckDuckGo',url:'https://duckduckgo.com/?q=%s'},brave:{n:'Brave Search',url:'https://search.brave.com/search?q=%s'},ecosia:{n:'Ecosia',url:'https://www.ecosia.org/search?q=%s'},yahoo:{n:'Yahoo',url:'https://search.yahoo.com/search?p=%s'},qwant:{n:'Qwant',url:'https://www.qwant.com/?q=%s'},yandex:{n:'Yandex',url:'https://yandex.com/search/?text=%s'}};
 const seValid=u=>/^https?:\/\/[^\s]*%s/i.test(u||'');
-const searchUrl=q=>{ const se=S.settings.search||{}, tpl=se.engine==='custom'&&seValid(se.custom)?se.custom:(SE[se.engine]||SE.googleweb).url; return tpl.replace('%s',()=>encodeURIComponent(q)); };
+const searchUrl=q=>{ const se=S.settings.search||{}; let tpl=se.engine==='custom'&&seValid(se.custom)?se.custom:(SE[se.engine]||SE.googleweb).url; if(se.ai) tpl=tpl.replace(/(search\?q=%s)&udm=14$/,'$1'); return tpl.replace('%s',()=>encodeURIComponent(q)); };   // tryb AI Google włączony: bez wymuszania widoku WWW
 function go(input){
   input=input.trim(); if(!input) return; const t=T();
   const search=!isUrl(input);   // panel asystenta nie wysuwa się już sam: otwiera się przyciskiem lub skrótem

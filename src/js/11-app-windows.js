@@ -166,21 +166,52 @@ function startHold(w,d,e){
   const id=w.dataset.app, box=$('aws').getBoundingClientRect(), BW=box.width, BH=box.height;
   let grp,others,start,cur,sx=e.clientX,sy=e.clientY,lastX=sx,lastY=sy,done=false;
   const orig=new Map();
-  const hl=()=>document.querySelectorAll('.aw').forEach(x=>x.classList.toggle('act',grp.includes(x)||x===w));   // podświetl całą grupę scalonych okien
+  let fg=[];   // okna scalone z zmienianym oknem, które za nim podążają
+  const hl=()=>document.querySelectorAll('.aw').forEach(x=>x.classList.toggle('act',grp.includes(x)||fg.includes(x)||x===w));   // podświetl całą grupę scalonych okien
   const rebase=()=>{ grp=d?[w]:groupOf(id).map(winOf); others=liveWins().filter(o=>!grp.includes(o)).map(rectOf); start=grp.map(rectOf); cur={dx:0,dy:0}; sx=lastX; sy=lastY; grp.forEach(g=>{ if(!orig.has(g)) orig.set(g,rectOf(g)); }); hl(); };
   rebase();
+  // --- zmiana rozmiaru okna scalonego z innymi: partnerzy podążają za przesuwaną krawędzią, długość styku (w drugim wymiarze) zostaje, nic nie wychodzi poza obszar ---
+  const lk=d?linkSetup():{on:false,fol:[],nb:[]};
+  function linkSetup(){
+    const W0=rectOf(w), rects=new Map(liveWins().map(x=>[x.dataset.app,rectOf(x)])), TT=3, nb=[];
+    S.aw.links.forEach(([p,q])=>{ const o=p===id?q:q===id?p:null; if(!o||!rects.has(o)) return; const O=rects.get(o);
+      const oy=Math.min(W0.y+W0.h,O.y+O.h)-Math.max(W0.y,O.y), ox=Math.min(W0.x+W0.w,O.x+O.w)-Math.max(W0.x,O.x); let side=null,i0,i1;
+      if(oy>6){ i0=Math.max(W0.y,O.y); i1=Math.min(W0.y+W0.h,O.y+O.h); if(Math.abs(W0.x+W0.w-O.x)<=TT) side='E'; else if(Math.abs(O.x+O.w-W0.x)<=TT) side='W'; }
+      if(!side&&ox>6){ i0=Math.max(W0.x,O.x); i1=Math.min(W0.x+W0.w,O.x+O.w); if(Math.abs(W0.y+W0.h-O.y)<=TT) side='S'; else if(Math.abs(O.y+O.h-W0.y)<=TT) side='N'; }
+      if(side) nb.push({o,side,i0,i1}); });
+    const seen=new Set([id]), fol=[];
+    nb.forEach(n=>{ if(seen.has(n.o)) return; const qq=[n.o]; seen.add(n.o);
+      while(qq.length){ const x=qq.pop(), g=winOf(x); if(g) fol.push({g,r:rects.get(x),side:n.side});
+        S.aw.links.forEach(([p,q])=>{ const y=p===x?q:q===x?p:null; if(y&&!seen.has(y)&&rects.has(y)){ seen.add(y); qq.push(y); } }); } });
+    const vec=(side,R)=>side==='S'?[0,R.y+R.h-(W0.y+W0.h)]:side==='N'?[0,R.y-W0.y]:side==='E'?[R.x+R.w-(W0.x+W0.w),0]:[R.x-W0.x,0];
+    const EP=.01, lo=(v,r0)=>Math.min(0,r0)-EP, hi=(R0,B)=>Math.max(B,R0)+EP;   // granica „nie gorzej niż było”: okno już częściowo poza ekranem nie wysunie się dalej
+    const valid=R=>{
+      if(R.x<lo(0,W0.x)||R.y<lo(0,W0.y)||R.x+R.w>hi(W0.x+W0.w,BW)||R.y+R.h>hi(W0.y+W0.h,BH)) return false;
+      for(const n of nb){ if(n.side==='S'||n.side==='N'){ if(R.x>n.i0+EP||R.x+R.w<n.i1-EP) return false; } else if(R.y>n.i0+EP||R.y+R.h<n.i1-EP) return false; }   // styk nie może się skrócić
+      for(const f of fol){ const v=vec(f.side,R), r=f.r, x=r.x+v[0], y=r.y+v[1];
+        if(x<lo(0,r.x)||y<lo(0,r.y)||x+r.w>hi(r.x+r.w,BW)||y+r.h>hi(r.y+r.h,BH)) return false; }
+      return true; };
+    return {on:nb.length>0,fol,nb,vec,valid}; }
+  fg=lk.fol.map(f=>f.g); lk.fol.forEach(f=>orig.set(f.g,f.r)); hl();
+  const cand=(dx,dy)=>{ const st=start[0];
+    if(isRound()){ const hz=d==='e'||d==='w';   // koło: jeden wymiar zmienia drugi, środek drugiej osi zostaje
+      const sz=Math.max(RMIN,d==='e'?st.w+dx:d==='w'?st.w-dx:d==='s'?st.h+dy:st.h-dy);
+      const x=hz?(d==='w'?st.x+st.w-sz:st.x):st.x-(sz-st.w)/2, y=hz?st.y-(sz-st.h)/2:(d==='n'?st.y+st.h-sz:st.y);
+      return {x:clamp(x,-sz+90,BW-90),y:clamp(y,0,BH-40),w:sz,h:sz}; }
+    let x=st.x,y=st.y,ww=st.w,hh=st.h;
+    if(d.includes('e')) ww=st.w+dx; if(d.includes('s')) hh=st.h+dy; if(d.includes('w')) ww=st.w-dx; if(d.includes('n')) hh=st.h-dy;
+    ww=Math.max(220,ww); hh=Math.max(140,hh); if(d.includes('w')) x=st.x+st.w-ww; if(d.includes('n')) y=st.y+st.h-hh;
+    return {x:clamp(x,-ww+90,BW-90),y:clamp(y,0,BH-40),w:ww,h:hh}; };
+  const bis=f=>{ if(f(1)) return 1; let a=0,b=1; for(let i=0;i<30;i++){ const m=(a+b)/2; if(f(m)) a=m; else b=m; } return a; };
+  const snap=R=>{ const q={x:Math.round(R.x),y:Math.round(R.y),w:Math.round(R.w),h:Math.round(R.h)}; return lk.valid(q)?q:R; };   // po zablokowaniu: równe piksele, jeśli nadal mieści się w granicach
+  const solve=(dx,dy)=>{ if(lk.valid(cand(dx,dy))) return cand(dx,dy);   // blokada: najdalsza dozwolona pozycja osobno w poziomie i w pionie
+    const bx=dx*bis(t=>lk.valid(cand(dx*t,0))); return snap(cand(bx,dy*bis(t=>lk.valid(cand(bx,dy*t))))); };
   const refresh=()=>{ const cs=updateContacts(), ids=grp.map(g=>g.dataset.app);
     hintChip('mg',collide&&cs.some(c=>ids.includes(c.a)!==ids.includes(c.b))); hintChip('um',S.aw.links.some(l=>l.includes(id))); };
   document.body.classList.add('dragging'); showHint(d?'resize':'move'); hintChip('sh',e.shiftKey); collide=!d&&e.shiftKey; refresh();
   const mv=ev=>{ lastX=ev.clientX; lastY=ev.clientY; hintChip('sh',ev.shiftKey); collide=!d&&ev.shiftKey;
-    if(d&&isRound()){ const st=start[0], dx=lastX-sx, dy=lastY-sy, hz=d==='e'||d==='w';   // koło: jeden wymiar zmienia drugi, środek drugiej osi zostaje
-      const sz=Math.max(RMIN,d==='e'?st.w+dx:d==='w'?st.w-dx:d==='s'?st.h+dy:st.h-dy);
-      let x=hz?(d==='w'?st.x+st.w-sz:st.x):st.x-(sz-st.w)/2, y=hz?st.y-(sz-st.h)/2:(d==='n'?st.y+st.h-sz:st.y);
-      x=clamp(x,-sz+90,BW-90); y=clamp(y,0,BH-40); place(w,{x,y,w:sz,h:sz}); }
-    else if(d){ const st=start[0], dx=lastX-sx, dy=lastY-sy; let x=st.x,y=st.y,ww=st.w,hh=st.h;
-      if(d.includes('e')) ww=st.w+dx; if(d.includes('s')) hh=st.h+dy; if(d.includes('w')) ww=st.w-dx; if(d.includes('n')) hh=st.h-dy;
-      ww=Math.max(220,ww); hh=Math.max(140,hh); if(d.includes('w')) x=st.x+st.w-ww; if(d.includes('n')) y=st.y+st.h-hh;
-      x=clamp(x,-ww+90,BW-90); y=clamp(y,0,BH-40); place(w,{x,y,w:ww,h:hh}); }
+    if(d){ const dx=lastX-sx, dy=lastY-sy, R=lk.on?solve(dx,dy):cand(dx,dy); place(w,R);
+      lk.fol.forEach(f=>{ const v=lk.vec(f.side,R); place(f.g,{x:f.r.x+v[0],y:f.r.y+v[1],w:f.r.w,h:f.r.h}); }); }
     else { let lo=-1e9,hi=1e9,lo2=-1e9,hi2=1e9;
       const tight=ev.shiftKey;   // z Shiftem okno nie może wystawać poza ekran
       start.forEach(r=>{ lo=Math.max(lo,(tight?0:-r.w+90)-r.x); hi=Math.min(hi,(tight?BW-r.w:BW-90)-r.x); lo2=Math.max(lo2,-r.y); hi2=Math.min(hi2,(tight?BH-r.h:BH-40)-r.y); });

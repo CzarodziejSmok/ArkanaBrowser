@@ -85,7 +85,9 @@ function gpage(c){
         const pr=el.parentElement?parseFloat(getComputedStyle(el.parentElement).borderTopLeftRadius):0; if(pr>0&&!parseFloat(getComputedStyle(el).borderTopLeftRadius)){ el.style.setProperty('border-radius','inherit','important'); el.setAttribute('data-cbrr','1'); } } });
     document.querySelectorAll('a,[role=tab],[role=link],button').forEach(el=>{
       const t=(el.textContent||'').trim();
-      if(t.length<12&&/^(Tryb AI|AI Mode)$/i.test(t)) (el.closest('[role=listitem]')||el).style.setProperty('display','none','important'); });
+      if(t.length<12&&/^(Tryb AI|AI Mode)$/i.test(t)){ const x=el.closest('[role=listitem]')||el;
+        if(window.__cbc.ai){ if(x.hasAttribute('data-cbai')){ x.style.removeProperty('display'); x.removeAttribute('data-cbai'); } }   // Tryb AI włączony: przywracamy przycisk
+        else { x.style.setProperty('display','none','important'); x.setAttribute('data-cbai','1'); } } });
   };
   window.__cbRun=run; run();
   new MutationObserver(()=>{ if(!window.__cbq){ window.__cbq=true; setTimeout(run,350); } }).observe(document.documentElement,{childList:true,subtree:true});
@@ -101,6 +103,6 @@ function injG(w){ try{ if(!isG(w.getURL())) return;
     const on=S.settings.ui.pgmode==='theme';
     if(w._ck){ const k=w._ck; w._ck=null; try{ await w.removeInsertedCSS(k); }catch{} }
     if(on){ try{ w._ck=await w.insertCSS(gcss()); }catch{} }
-    try{ await w.executeJavaScript(`(${gpage.toString()})(${JSON.stringify({bg:P.gbg,panel:P.gpanel,line:P.gline,on})})`); }catch{}
+    try{ await w.executeJavaScript(`(${gpage.toString()})(${JSON.stringify({bg:P.gbg,panel:P.gpanel,line:P.gline,on,ai:!!(S.settings.search||{}).ai})})`); }catch{}
   }).catch(()=>{}); }catch{} }
 

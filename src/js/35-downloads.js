@@ -75,3 +75,31 @@ function dlToggle(on){
   addEventListener('blur',()=>{ if(DLOPEN) dlToggle(false); });
   addEventListener('resize',()=>{ if(DLOPEN) dlToggle(true); });
 })();
+
+// --- własna lokalizacja pobierania (Ustawienia → System → Pobierane pliki) ---
+let DLSYS='', dlSeq=0, dlTm=0;   // DLSYS: folder „Pobrane” systemu
+const dlSync=()=>{ try{ window.api.dlSetDir(S.settings.dl.custom?S.settings.dl.dir:''); }catch{} };   // pusty = „Pobrane”
+try{ window.api.dlDirDefault().then(p=>{ DLSYS=p||''; dlFill(); }).catch(()=>{}); }catch{}
+dlSync();
+// Zawijanie ścieżki na granicy folderów: przed każdym „\” wstawiamy niewidoczną spację (U+200B), więc cała nazwa folderu razem z poprzedzającym ją „\” przechodzi do następnej linijki, zamiast być ucinana w środku. Do sprawdzania i zapisu zawsze idzie ścieżka bez tych znaków.
+const dlShow=p=>String(p||'').replace(/\u200b/g,'').replace(/(?<=[^\\])\\(?=[^\\])/g,'\u200b\\'), dlRaw=p=>String(p||'').replace(/\u200b/g,'');
+function dlReflow(i){ const v=dlShow(i.value); if(v===i.value) return; const n=dlRaw(i.value.slice(0,i.selectionStart)).length; i.value=v; let k=0,c=0; while(k<v.length&&c<n){ if(v[k]!=='\u200b') c++; k++; } try{ i.setSelectionRange(k,k); }catch{} }
+function dlFit(){ const i=$('dlpath'); if(!i||!i.style) return; i.style.height='auto'; if(i.scrollHeight) i.style.height=i.scrollHeight+2+'px'; }   // pole rośnie razem z długą ścieżką, żeby było ją widać w całości
+function dlFill(){ const i=$('dlpath'); if(i&&!i.value&&DLSYS){ i.value=dlShow(DLSYS); i.dataset.c=DLSYS; } dlFit(); }   // pole z zapisanym folderem; bez własnego – „Pobrane”
+function dlMsg(kind,text){ const m=$('dlmsg'); if(!m) return; clearTimeout(dlTm); m.className='dlmsg'+(kind?' '+kind:''); m.textContent=text||'';
+  if(kind==='ok') dlTm=setTimeout(()=>{ m.classList.add('fade'); dlTm=setTimeout(()=>{ if(m.classList.contains('fade')){ m.textContent=''; m.className='dlmsg'; } },400); },2800); }   // zielony znika sam, czerwony zostaje do nowego wpisu
+async function dlCommit(raw){
+  const my=++dlSeq, i=$('dlpath'), dl=S.settings.dl; let r; const v=dlRaw(raw).trim();
+  if(i) i.dataset.c=dlRaw(i.value);
+  if(!v){ dl.dir=''; dlSync(); save(); if(i){ i.value=dlShow(DLSYS); i.dataset.c=DLSYS; dlFit(); } dlMsg('ok','Pobieranie do folderu „Pobrane”.'); return; }   // puste pole = domyślny folder
+  try{ r=await window.api.dlDirCheck(v); }catch{ r={ok:false,reason:'bad'}; }
+  if(my!==dlSeq) return;   // w międzyczasie padł nowy wpis
+  if(r.ok){ dl.dir=r.path; if(i&&$('dlpath')===i){ i.value=dlShow(r.path); i.dataset.c=r.path; dlFit(); } dlSync(); save(); dlMsg('ok','Zapisano folder pobierania.'); }
+  else { dl.dir=''; dlSync(); save(); dlMsg('err',r.reason==='file'?'Wskazano plik, a nie folder.':'Podana ścieżka jest błędna.'); }   // zły wpis: pobieranie idzie do „Pobrane”, a po powrocie do zakładki pole pokaże „Pobrane”
+}
+$('set').addEventListener('change',e=>{ if(e.target.id!=='dlcustom') return; const dl=S.settings.dl; dl.custom=e.target.checked; $('dlad').classList.toggle('open',dl.custom); dlMsg(''); dlFill(); setTimeout(dlFit,350); dlSync(); save(); });
+$('set').addEventListener('click',async e=>{ if(!e.target.closest('#dlpick')) return; const i=$('dlpath'); let p=''; try{ p=await window.api.dlDirPick(i?dlRaw(i.value):''); }catch{} if(p&&$('dlpath')){ $('dlpath').value=dlShow(p); dlFit(); dlCommit(p); } });
+$('set').addEventListener('keydown',e=>{ if(e.target.id==='dlpath'&&e.key==='Enter'){ e.preventDefault(); dlCommit(e.target.value); } });
+$('set').addEventListener('input',e=>{ if(e.target.id==='dlpath'){ if(/[\r\n]/.test(e.target.value)) e.target.value=e.target.value.replace(/[\r\n]+/g,''); dlReflow(e.target); dlSeq++; dlMsg(''); dlFit(); } });   // nowy wpis kasuje komunikat
+addEventListener('resize',dlFit);
+$('set').addEventListener('focusout',e=>{ if(e.target.id==='dlpath'&&dlRaw(e.target.value)!==e.target.dataset.c) dlCommit(e.target.value); });
