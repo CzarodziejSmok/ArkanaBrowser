@@ -34,6 +34,14 @@ Karty i foldery: przeciągnij, by zmienić kolejność; wyciągnij poza pasek i 
 - Proces główny: `main.js`, `permissions.js` (zgody stron), `vault.js` (sejf haseł), `adblock.js` (blokowanie reklam), `weblogin.js` (logowanie Google i klucze dostępu), `importer.js` (import z innych przeglądarek), `updater.js`.
 - `npm test` uruchamia testy jednostkowe z katalogu `tests/` (bez dodatkowych pakietów). `index.html` ma politykę CSP: bez skryptów wbudowanych i bez `onclick=` w kodzie HTML.
 
+## v50.3.1
+- Ustawienia → System → Pobierane pliki: pole ze ścieżką folderu rośnie razem z długą ścieżką, a nazwy folderów zawijają się w całości (razem z poprzedzającym „\”) zamiast być ucinane w środku.
+
+## v50.3.0
+- Okna aplikacji: zmiana rozmiaru okna scalonego z innym. Partner podąża za przesuwaną krawędzią i zostaje złączony, długość styku się nie skraca (okno nie zwęzi się poniżej niej), a przy granicy obszaru okna blokują się w najdalszej pozycji.
+- Ustawienia → Wyszukiwarka: przełącznik „Tryb AI w wyszukiwarce Google” (domyślnie wyłączony, jak dotąd).
+- Ustawienia → System → Pobierane pliki: własna lokalizacja pobierania (wpisana ścieżka lub okno wyboru folderu, komunikat o poprawności, nieprawidłowa ścieżka = pobieranie do „Pobrane”).
+
 ## v50.2.0
 - Okna aplikacji: przycisk maksymalizacji obok zamknięcia (rozciąga okno na cały obszar między paskami bocznymi i pod paskiem kart; po ruchu lub zmianie rozmiaru wraca do ikony maksymalizacji, a drugi klik przywraca poprzednie miejsce i rozmiar).
 - Ustawienia → Interfejs → Panele boczne: „Zablokuj paski boczne w stanie zwiniętym”.

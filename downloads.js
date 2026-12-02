@@ -1,9 +1,9 @@
 'use strict';
 const extopen = require('./extopen');
 // Pobieranie plików: lista pobranych, kolejka (jedno pobieranie naraz, reszta czeka) i postęp wysyłany do okna, które pobiera.
-// Pliki trafiają od razu do folderu „Pobrane” systemu (bez okna wyboru). Lista zwykłych okien jest zapamiętywana w downloads.json,
+// Pliki trafiają od razu do folderu „Pobrane” systemu albo do własnego folderu z ustawień (bez okna wyboru). Lista zwykłych okien jest zapamiętywana w downloads.json,
 // pobrania z okien incognito żyją tylko w pamięci i są widoczne tylko w oknie, które je rozpoczęło.
-const { app, BrowserWindow, shell, webContents } = require('electron');
+const { app, BrowserWindow, shell, webContents, dialog } = require('electron');
 const path = require('path'), fs = require('fs');
 const LIMIT = 1, KEEP = 100;
 const recs = [];                 // najnowsze na początku
@@ -32,6 +32,31 @@ function uniquePath(dir, name) {
   while (fs.existsSync(p)) p = path.join(dir, base + ' (' + (i++) + ')' + ext);
   return p;
 }
+// --- folder pobierania ---
+// Domyślnie „Pobrane” systemu; po włączeniu własnej lokalizacji w ustawieniach (okno przeglądarki przekazuje ją przez setDir) pliki trafiają do wskazanego folderu.
+// Gdy wskazany folder zniknie lub przestanie być dostępny do zapisu, pobieranie wraca do „Pobrane”.
+let custom = '';
+const sysDir = () => { try { return app.getPath('downloads'); } catch { return app.getPath('userData'); } };
+// { ok: true, path } albo { ok: false, reason: 'bad' | 'file' }: „bad” = brak takiego folderu, zły zapis ścieżki lub niedozwolone znaki, „file” = ścieżka wskazuje plik
+function checkDir(p) {
+  let s = typeof p === 'string' ? p.trim().replace(/^"(.*)"$/, '$1').trim() : '';
+  if (!s || s.length > 500 || /[<>"|?*\x00-\x1f]/.test(s) || !path.isAbsolute(s)) return { ok: false, reason: 'bad' };
+  if (process.platform === 'win32' && s.slice(2).includes(':')) return { ok: false, reason: 'bad' };   // dwukropek tylko po literze dysku
+  try {
+    const st = fs.statSync(s);
+    if (st.isFile()) return { ok: false, reason: 'file' };
+    if (!st.isDirectory()) return { ok: false, reason: 'bad' };
+    fs.accessSync(s, fs.constants.W_OK);
+    return { ok: true, path: path.resolve(s) };
+  } catch { return { ok: false, reason: 'bad' }; }
+}
+function setDir(d) { custom = typeof d === 'string' ? d : ''; }
+function targetDir() { if (custom) { const c = checkDir(custom); if (c.ok) return c.path; } return sysDir(); }
+async function pickDir(win, current) {
+  const c = checkDir(current), opts = { properties: ['openDirectory', 'createDirectory'], defaultPath: c.ok ? c.path : sysDir() };
+  try { const r = win && !win.isDestroyed() ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts); return r.canceled || !r.filePaths[0] ? '' : r.filePaths[0]; } catch { return ''; }
+}
+// --- /folder pobierania ---
 function startNext() {
   const active = recs.filter(r => r.state === 'active').length; if (active >= LIMIT) return;
   const r = [...recs].reverse().find(x => x.state === 'queued' && items.has(x.id)); if (!r) return;
@@ -45,7 +70,7 @@ function install(ses) {
     const host = wc && !wc.isDestroyed() ? (wc.hostWebContents || wc) : null, wid = host ? host.id : (BrowserWindow.getAllWindows()[0] || { webContents: { id: 0 } }).webContents.id;
     // karta (<webview>), która nigdy nie pokazała strony, a od razu zaczęła pobierać plik, jest zbędna: okno ją zamyka (zamiast zostawiać pustą białą kartę)
     try { if (wc && !wc.isDestroyed() && wc.hostWebContents && !wc.hostWebContents.isDestroyed() && extopen.isBlankUrl(wc.getURL())) wc.hostWebContents.send('dl-close-blank', wc.id); } catch {}
-    let dir; try { dir = app.getPath('downloads'); } catch { dir = app.getPath('userData'); }
+    const dir = targetDir();
     const name = safeName(item.getFilename()), full = uniquePath(dir, name);
     try { item.setSavePath(full); } catch {}
     const r = { id: 'd' + Date.now().toString(36) + (seq++), name: path.basename(full), path: full, url: item.getURL(), total: item.getTotalBytes() || 0, received: 0, state: 'active', inc, wid, t: Date.now() };
@@ -76,4 +101,4 @@ function show(id) { const r = find(id); if (!r) return; try { if (fs.existsSync(
 function open(id) { const r = find(id); if (r && fs.existsSync(r.path)) shell.openPath(r.path); }
 async function icon(id) { const r = find(id); if (!r) return ''; try { const im = await app.getFileIcon(r.path, { size: 'normal' }); return im.isEmpty() ? '' : im.toDataURL(); } catch { return ''; } }
 function remove(id) { const i = recs.findIndex(r => r.id === id); if (i >= 0 && recs[i].state !== 'active' && recs[i].state !== 'queued') { recs.splice(i, 1); persist(); } }
-module.exports = { install, load, visible, cancel, clear, show, open, icon, remove };
+module.exports = { install, load, visible, cancel, clear, show, open, icon, remove, checkDir, setDir, sysDir, pickDir, targetDir };

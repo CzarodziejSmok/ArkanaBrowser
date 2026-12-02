@@ -1456,3 +1456,13 @@ body.na-fold #side,body.na-apps #rside{transition:none!important}
 #side .fd:hover::before,#rside .fd:hover::before{background:var(--panel2)}
 #side .fd.on::before{background:linear-gradient(90deg,rgba(var(--accrgb),.25),rgba(var(--accrgb),.1));box-shadow:inset 2px 0 0 var(--acc),inset -2px 0 0 rgba(var(--accrgb),.3)}
 #rside .fd.on::before{background:linear-gradient(90deg,rgba(var(--accrgb),.2),rgba(var(--accrgb),.08));box-shadow:inset 2px 0 0 rgba(var(--accrgb),.4),inset -2px 0 0 rgba(var(--accrgb),.22)}
+.hk button.dlf{display:flex;align-items:center;justify-content:center;padding:0 11px}
+.hk button.dlf svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dlmsg{font-size:12.5px;line-height:1.4;margin:2px 0 8px;transition:opacity .4s}
+.dlmsg:empty{margin:0}
+.dlmsg.ok{color:#5fd68a}
+.dlmsg.err{color:#ff6b6b}
+.dlmsg.fade{opacity:0}
+.hk textarea{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--fg);font:inherit;font-size:13px;line-height:1.4;padding:9px 12px;outline:none;resize:none;overflow:hidden;overflow-wrap:break-word;word-break:normal;box-sizing:border-box}
+.hk textarea:focus{border-color:var(--acc)}
+.hk button.dlf{align-self:flex-start;min-height:37px}

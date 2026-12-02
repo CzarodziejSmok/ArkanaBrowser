@@ -115,6 +115,10 @@ ipcMain.on('dl-cancel', (_e, id) => dls.cancel(String(id)));
 ipcMain.on('dl-remove', (_e, id) => dls.remove(String(id)));
 ipcMain.handle('dl-clear', e => dls.clear(e.sender.id));
 ipcMain.handle('dl-icon', (_e, id) => dls.icon(String(id)));
+ipcMain.handle('dl-dir-default', () => dls.sysDir());   // folder „Pobrane” systemu
+ipcMain.handle('dl-dir-check', (_e, p) => dls.checkDir(p));   // czy ścieżka jest istniejącym folderem
+ipcMain.handle('dl-dir-pick', (e, cur) => dls.pickDir(winOf(e), cur));   // okno wyboru folderu (tylko foldery)
+ipcMain.on('dl-dir-set', (_e, d) => dls.setDir(d));   // własny folder pobierania (pusty = „Pobrane”)
 ipcMain.handle('changelog-get', () => {   // CHANGELOG.txt z folderu aplikacji, czytany przy każdym otwarciu panelu
   try { return { ok: true, text: fs.readFileSync(path.join(__dirname, 'CHANGELOG.txt'), 'utf8').replace(/^\uFEFF/, '') }; }
   catch (e) { return { ok: false, err: String(e.message || e) }; }

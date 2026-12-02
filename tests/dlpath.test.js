@@ -1,0 +1,52 @@
+'use strict';
+// v50.3: własna lokalizacja pobierania plików: sprawdzanie ścieżki (proces główny) i zatwierdzanie wpisu (okno ustawień).
+const { eq, ok } = require('./helpers'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
+const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('brak fragmentu: ' + a); return s.slice(i, j); };
+module.exports = async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ark-dl-')), dir = path.join(tmp, 'Moje pobrane'), file = path.join(tmp, 'zdjęcie.png');
+  fs.mkdirSync(dir); fs.writeFileSync(file, 'x');
+  const SYS = path.join(tmp, 'Pobrane'); fs.mkdirSync(SYS);
+  const dctx = { app: { getPath: k => k === 'downloads' ? SYS : tmp }, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [dir] }) }, fs, path, process, console };
+  vm.createContext(dctx); vm.runInContext(cut(rd('downloads.js'), '// --- folder pobierania ---', '// --- /folder pobierania ---') + '\nglobalThis.D={checkDir,setDir,targetDir,pickDir,sysDir};', dctx);
+  const D = dctx.D;
+  eq(D.checkDir(dir), { ok: true, path: path.resolve(dir) }, 'istniejący folder jest poprawny');
+  eq(D.checkDir('"' + dir + '"').ok, true, 'ścieżka w cudzysłowie (wklejona z Eksploratora) też przechodzi');
+  eq(D.checkDir(path.join(tmp, 'nie ma takiego')), { ok: false, reason: 'bad' }, 'nieistniejący folder: błędna ścieżka');
+  eq(D.checkDir(file), { ok: false, reason: 'file' }, 'ścieżka do pliku: osobny komunikat o pliku');
+  eq([D.checkDir(''), D.checkDir('   '), D.checkDir(null), D.checkDir(5)].map(r => r.reason), ['bad', 'bad', 'bad', 'bad'], 'puste i nieprawidłowe typy: błędna ścieżka');
+  eq(['względna\\ścieżka', 'foldery/bez/dysku', dir + '|x', dir + '?', dir + '*', '<' + dir + '>', dir + '\u0001'].map(p => D.checkDir(p).reason), Array(7).fill('bad'), 'ścieżka względna i niedozwolone znaki: błędna ścieżka');
+  eq(D.checkDir('x'.repeat(600)).reason, 'bad', 'zbyt długi wpis: błędna ścieżka');
+  eq(D.targetDir(), SYS, 'bez własnego folderu: „Pobrane” systemu');
+  D.setDir(dir); eq(D.targetDir(), path.resolve(dir), 'własny folder ustawiony: pobieranie idzie tam');
+  D.setDir(path.join(tmp, 'zniknął')); eq(D.targetDir(), SYS, 'wskazany folder przestał istnieć: powrót do „Pobrane”');
+  D.setDir(file); eq(D.targetDir(), SYS, 'wskazany jest plik: „Pobrane”'); D.setDir(5); eq(D.targetDir(), SYS, 'nieprawidłowa wartość: „Pobrane”');
+  eq(await D.pickDir(null, ''), dir, 'wybór folderu zwraca wskazaną ścieżkę'); dctx.dialog.showOpenDialog = async o => { dctx.opts = o; return { canceled: true, filePaths: [] }; };
+  eq(await D.pickDir(null, dir), '', 'anulowanie okna wyboru: nic się nie zmienia'); ok(dctx.opts.properties.includes('openDirectory') && !dctx.opts.properties.includes('openFile'), 'okno wyboru pokazuje tylko foldery'); eq(dctx.opts.defaultPath, path.resolve(dir), 'okno wyboru startuje od bieżącego folderu');
+  // ---- okno ustawień (35-downloads.js) ----
+  const src = rd('src/js/35-downloads.js'), code = cut(src, '// --- własna lokalizacja pobierania', '$(\'set\').addEventListener(\'change\'');
+  const els = {}, mkEl = () => { const cl = new Set(); return { value: '', dataset: {}, textContent: '', className: '', classList: { add: c => cl.add(c), contains: c => cl.has(c), toggle() {} } }; };
+  els.dlpath = mkEl(); els.dlmsg = mkEl(); const sent = []; let saves = 0;
+  const ctx = { $: id => els[id] || null, S: { settings: { dl: { custom: true, dir: '' } } }, save: () => saves++, setTimeout, clearTimeout, console, String,
+    window: { api: { dlSetDir: d => sent.push(d), dlDirDefault: () => Promise.resolve(SYS), dlDirCheck: async p => D.checkDir(p) } } };
+  vm.createContext(ctx); vm.runInContext(code + '\nglobalThis.C={dlCommit,dlFill,dlMsg,dlShow,dlRaw};', ctx); await new Promise(r => setTimeout(r, 5));
+  eq(els.dlpath.value, SYS, 'pole z domyślną lokalizacją: folder „Pobrane” systemu');
+  eq(sent[0], '', 'na starcie z domyślną lokalizacją do procesu głównego trafia pusty folder');
+  await ctx.C.dlCommit(dir); eq([ctx.S.settings.dl.dir, els.dlpath.value, els.dlmsg.className, sent.at(-1)], [path.resolve(dir), path.resolve(dir), 'dlmsg ok', path.resolve(dir)], 'poprawna ścieżka: zapisana, pole i proces główny dostają folder, zielony komunikat');
+  ok(els.dlmsg.textContent.length > 0, 'zielony komunikat ma treść'); await new Promise(r => setTimeout(r, 3400)); eq([els.dlmsg.textContent, els.dlmsg.className], ['', 'dlmsg'], 'zielony komunikat znika po chwili');
+  els.dlpath.value = path.join(tmp, 'brak'); await ctx.C.dlCommit(els.dlpath.value); eq([els.dlmsg.className, els.dlmsg.textContent, ctx.S.settings.dl.dir, sent.at(-1)], ['dlmsg err', 'Podana ścieżka jest błędna.', '', ''], 'błędna ścieżka: czerwony komunikat, pobieranie wraca do „Pobrane”');
+  await new Promise(r => setTimeout(r, 3400)); eq(els.dlmsg.className, 'dlmsg err', 'czerwony komunikat nie znika sam');
+  await ctx.C.dlCommit(file); eq([els.dlmsg.className, els.dlmsg.textContent], ['dlmsg err', 'Wskazano plik, a nie folder.'], 'wpisany plik: komunikat o pliku');
+  ctx.C.dlMsg(''); eq(els.dlmsg.className, 'dlmsg', 'nowy wpis w polu kasuje komunikat');
+  await ctx.C.dlCommit(''); eq([ctx.S.settings.dl.dir, els.dlpath.value, sent.at(-1)], ['', SYS, ''], 'puste pole wraca do „Pobrane”');
+  const p1 = ctx.C.dlCommit(dir), p2 = ctx.C.dlCommit(path.join(tmp, 'brak2')); await Promise.all([p1, p2]); eq(ctx.S.settings.dl.dir, '', 'wynik starszego sprawdzania nie nadpisuje nowszego wpisu');
+  const Z = '\u200b', P = 'C:\\Users\\Jan Kowalski\\Pobrane';
+  eq(ctx.C.dlShow(P), 'C:' + Z + '\\Users' + Z + '\\Jan Kowalski' + Z + '\\Pobrane', 'ścieżka: możliwość zawinięcia tylko przed „\\”, więc nazwa folderu przechodzi do nowej linii w całości');
+  eq(ctx.C.dlRaw(ctx.C.dlShow(P)), P, 'niewidoczne spacje są zdejmowane przed sprawdzeniem i zapisem'); eq(ctx.C.dlShow(ctx.C.dlShow(P)), ctx.C.dlShow(P), 'ponowne formatowanie niczego nie dubluje');
+  eq(ctx.C.dlShow('\\\\serwer\\udział'), '\\\\serwer' + Z + '\\udział', 'ścieżka sieciowa: początkowe „\\\\” nie jest rozdzielane');
+  const set = rd('src/js/09-settings.js');
+  ok(/id="dlcustom" \$\{S\.settings\.dl\.custom\?'checked':''\}/.test(set) && /id="dlpick"/.test(set), 'ustawienia: przełącznik (domyślnie wyłączony) i przycisk z ikoną folderu');
+  ok(/dl:\{custom:false,dir:''\}/.test(rd('src/js/01-state.js')), 'domyślnie własna lokalizacja wyłączona');
+  ok(/<textarea id="dlpath" rows="1"/.test(set) && /function dlFit\(\)/.test(src) && /\.hk textarea\{[^}]*overflow:hidden/.test(rd('css/app.css')), 'pole ścieżki to automatycznie rosnące pole tekstowe (długa ścieżka widoczna w całości)');
+  fs.rmSync(tmp, { recursive: true, force: true });
+};
