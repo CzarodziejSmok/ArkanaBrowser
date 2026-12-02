@@ -1021,3 +1021,17 @@ v50.2.0 - maksymalizacja okien aplikacji, blokada pasków bocznych
 - Ustawienia → Interfejs: opcja blokady pasków bocznych w stanie zwiniętym
 - Zaznaczenia ikon na paskach bocznych zaokrąglone także od strony wewnętrznej, podążają za paskiem przy zwijaniu i rozwijaniu
 - Ikona ustawień ma teraz zaznaczenie jak pozostałe ikony
+
+
+==========================================================================
+v50.3.0 - zmiana rozmiaru scalonych okien, Tryb AI Google, własny folder pobierania
+==========================================================================
+- Okna aplikacji: przy zmianie rozmiaru okna scalonego z innym partner podąża za przesuwaną krawędzią i zostaje złączony; długość styku się nie skraca, a przy granicy obszaru okna blokują się w najdalszej pozycji
+- Ustawienia → Wyszukiwarka: przełącznik „Tryb AI w wyszukiwarce Google” (domyślnie wyłączony)
+- Ustawienia → System: własna lokalizacja pobierania plików (wpisana ścieżka lub okno wyboru folderu, komunikaty o poprawności ścieżki; błędna ścieżka = pobieranie do „Pobrane”)
+
+
+**************************************************************************
+v50.3.1 - pole ścieżki pobierania: rośnie i zawija całe nazwy folderów
+**************************************************************************
+- Ustawienia → System → Pobierane pliki: pole ze ścieżką folderu rośnie razem z długą ścieżką, a nazwy folderów zawijają się w całości (razem z poprzedzającym „\”) zamiast być ucinane w środku
